@@ -296,46 +296,11 @@ export interface DepartmentOfficerDashboardData {
     projects: DepartmentProject[];
 }
 
-export interface CityAdminUser {
-  _id: string;
-  name: string;
-  email: string;
-  phoneNumber?: string;
-}
 
 export interface CityAdminDepartment {
   _id: string;
   name: string;
   code: string;
-}
-
-export interface CityAdminIssueProject {
-  _id: string;
-  status: string;
-  plannedStartDate?: string;
-  plannedEndDate?: string;
-  completedAt?: string;
-}
-
-export interface CityAdminReport {
-  _id: string;
-  title: string;
-  description: string;
-  category: string;
-  district: string;
-  status: string;
-  priority: number;
-  address: {
-    street?: string;
-    city?: string;
-    postalCode?: string;
-  };
-  image: string[];
-  reportedBy?: CityAdminUser;
-  department?: CityAdminDepartment;
-  project?: CityAdminIssueProject | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface CityAdminDepartmentPerformance {
@@ -358,64 +323,24 @@ export interface CityAdminPriorityStats {
   count: number;
 }
 
-export interface CityAdminProjectUser {
+export interface CityAdminReport {
   _id: string;
-  name: string;
-  email: string;
-  phoneNumber?: string;
-}
-
-export interface CityAdminCompany {
-  _id: string;
-  companyName: string;
-  registrationNumber?: string;
-}
-
-export interface CityAdminProgressUpdate {
-  _id: string;
-  updatedBy: string | CityAdminProjectUser;
-  description: string;
-  image: string[];
-  progressPercentage: number;
-  workDate: string;
+  title: string;
+  category: string;
+  status: string;
+  priority?: number;
   createdAt: string;
-  updatedAt: string;
-}
-
-export interface CityAdminCompletionSubmission {
-  image: string[];
-  description: string;
-  submittedBy: string;
-  submittedAt: string;
+  reportedBy?: { name: string };
+  department?: { name: string };
 }
 
 export interface CityAdminProject {
   _id: string;
-  issueId: string;
-  auctionId?: string;
-  selectedBidId?: string;
-  contractorId: string | CityAdminProjectUser;
-  companyId: string | CityAdminCompany;
-  projectStaffId?: string | CityAdminProjectUser;
-  plannedDurationDays: number;
-  plannedStartDate: string;
-  plannedEndDate: string;
   status: string;
-  progressUpdates: CityAdminProgressUpdate[];
-  completionSubmission?: CityAdminCompletionSubmission | null;
-  completedAt?: string | null;
-  issue: {
-    _id: string;
-    title: string;
-    description: string;
-    category: string;
-    district: string;
-    status: string;
-    image: string[];
-    departmentId: string;
-  };
-  createdAt: string;
-  updatedAt: string;
+  plannedEndDate: string | null;
+  currentProgress: number;
+  company?: { companyName: string };
+  issue: { _id: string; title: string; category: string };
 }
 
 export interface CityAdminOverview {
