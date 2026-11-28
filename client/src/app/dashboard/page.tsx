@@ -1,18 +1,28 @@
 "use client"
 
-import CitizenDashboardView from "@/components/dashboard/CitizenDashboardView"
-import { RootState } from "@/store/store"
 import { useSelector } from "react-redux"
 
-export default function CitizenDashboardPage() {
+import { RootState } from "@/store/store"
+import AdminDashboardView from "@/components/dashboard/AdminDashboardView"
+import CitizenDashboardView from "@/components/dashboard/CitizenDashboardView"
+import { DashboardLocked } from "@/components/dashboard/DashboardUi"
+import ModeratorDashboardView from "@/components/dashboard/ModeratorDashboardView"
+import OfficerDashboardView from "@/components/dashboard/OfficerDashboardView"
+
+export default function DashboardPage() {
   const { user } = useSelector((state: RootState) => state.auth)
   if (!user) return null
 
-  switch (user?.role) {
+  switch (user.role?.toLowerCase()) {
     case "citizen":
-      return <CitizenDashboardView />;
-
-    // default:
-      // return <Unauthorized />;
+      return <CitizenDashboardView />
+    case "moderator":
+      return <ModeratorDashboardView />
+    case "department-officer":
+      return <OfficerDashboardView />
+    case "city-admin":
+      return <AdminDashboardView />
+    default:
+      return <DashboardLocked />
   }
 }
