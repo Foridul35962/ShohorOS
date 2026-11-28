@@ -8,6 +8,12 @@ import authRouter from "./routes/auth.route.js"
 import moderatorRouter from "./routes/moderator.route.js"
 import adminRouter from "./routes/admin.route.js"
 import issueRouter from "./routes/issue.route.js"
+import contractorRouter from "./routes/contractor.route.js"
+import notificationRouter from "./routes/notification.route.js"
+import staffRouter from "./routes/staff.route.js"
+import officerRouter from "./routes/officer.route.js"
+import inspectorRouter from "./routes/inspector.route.js"
+import dashboardRouter from "./routes/dashboard.route.js"
 
 const app = express()
 
@@ -40,6 +46,12 @@ app.use("/api/auth", authRouter)
 app.use("/api/moderator", moderatorRouter)
 app.use("/api/admin", adminRouter)
 app.use("/api/issue", issueRouter)
+app.use("/api/contractor", contractorRouter)
+app.use("/api/notification", notificationRouter)
+app.use("/api/staff", staffRouter)
+app.use("/api/officer", officerRouter)
+app.use("/api/inspector", inspectorRouter)
+app.use("/api/dashboard", dashboardRouter)
 
 app.get("/", (req, res) => {
     res.send("shohorOS server is running...")
