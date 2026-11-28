@@ -135,9 +135,9 @@ const AdminDashboardView = () => {
                     badges={
                         <>
                             <StatusBadge status={r.status} label={issueLabel(issueStatus, r.status)} />
-                            {r.priority > 0 && (
+                            {(r.priority ?? 0) > 0 && (
                                 <span className="chip rounded-full px-2.5 py-0.5 text-xs font-medium" style={chipStyle.gold}>
-                                    {c.priority.replace("{n}", f.nf.format(r.priority))}
+                                    {c.priority.replace("{n}", f.nf.format(r.priority ?? 0))}
                                 </span>
                             )}
                         </>
@@ -253,9 +253,9 @@ const AdminDashboardView = () => {
                         ) : (
                             <ul className="mt-3 divide-y divide-(--line)">
                                 {admin.recentProjects.slice(0, MAX_ROWS).map((p) => {
-                                    const progress = maxProgress(p.progressUpdates)
+                                    const progress = p.currentProgress
                                     const progressLabel = c.progress.replace("{percent}", f.nf.format(progress))
-                                    const company = typeof p.companyId === "object" ? p.companyId.companyName : null
+                                    const company = p.company?.companyName ?? null
                                     return (
                                         <ListRow
                                             key={p._id}
@@ -276,7 +276,9 @@ const AdminDashboardView = () => {
                                             }
                                         >
                                             {company && <Meta icon={Landmark}>{a.projects.company.replace("{name}", company)}</Meta>}
-                                            <Meta icon={CalendarCheck}>{c.plannedEnd.replace("{date}", f.date(p.plannedEndDate))}</Meta>
+                                            {p.plannedEndDate && (
+                                                <Meta icon={CalendarCheck}>{c.plannedEnd.replace("{date}", f.date(p.plannedEndDate))}</Meta>
+                                            )}
                                         </ListRow>
                                     )
                                 })}

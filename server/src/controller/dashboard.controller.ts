@@ -1090,171 +1090,75 @@ export const cityAdminDashboard = AsyncHandler(async (req, res) => {
 
                     // Recent Reports
                     recentReports: [
-                        {
-                            $sort: { createdAt: -1 }
-                        },
-                        {
-                            $limit: 10
-                        },
-
-                        // Reporter
+                        { $sort: { createdAt: -1 } },
+                        { $limit: 10 },
                         {
                             $lookup: {
                                 from: "users",
                                 localField: "reportedBy",
                                 foreignField: "_id",
-                                pipeline: [
-                                    {
-                                        $project: {
-                                            name: 1,
-                                            email: 1,
-                                            phoneNumber: 1
-                                        }
-                                    }
-                                ],
+                                pipeline: [{ $project: { _id: 0, name: 1 } }],
                                 as: "reportedBy"
                             }
                         },
-                        {
-                            $unwind: {
-                                path: "$reportedBy",
-                                preserveNullAndEmptyArrays: true
-                            }
-                        },
-
-                        // Department
+                        { $unwind: { path: "$reportedBy", preserveNullAndEmptyArrays: true } },
                         {
                             $lookup: {
                                 from: "departments",
                                 localField: "departmentId",
                                 foreignField: "_id",
-                                pipeline: [
-                                    {
-                                        $project: {
-                                            name: 1,
-                                            code: 1
-                                        }
-                                    }
-                                ],
+                                pipeline: [{ $project: { _id: 0, name: 1 } }],
                                 as: "department"
                             }
                         },
+                        { $unwind: { path: "$department", preserveNullAndEmptyArrays: true } },
                         {
-                            $unwind: {
-                                path: "$department",
-                                preserveNullAndEmptyArrays: true
-                            }
-                        },
-
-                        // Related Project Summary
-                        {
-                            $lookup: {
-                                from: "projects",
-                                localField: "_id",
-                                foreignField: "issueId",
-                                pipeline: [
-                                    {
-                                        $project: {
-                                            status: 1,
-                                            plannedStartDate: 1,
-                                            plannedEndDate: 1,
-                                            completedAt: 1
-                                        }
-                                    }
-                                ],
-                                as: "project"
-                            }
-                        },
-                        {
-                            $unwind: {
-                                path: "$project",
-                                preserveNullAndEmptyArrays: true
-                            }
-                        },
-
-                        // Image URLs only
-                        {
-                            $addFields: {
-                                image: {
-                                    $map: {
-                                        input: "$image",
-                                        as: "img",
-                                        in: "$$img.url"
-                                    }
-                                }
+                            $project: {
+                                title: 1,
+                                category: 1,
+                                status: 1,
+                                priority: 1,
+                                createdAt: 1,
+                                reportedBy: 1,
+                                department: 1
                             }
                         }
                     ],
 
                     // Pending Reports
                     pendingReports: [
-                        {
-                            $match: {
-                                status: {
-                                    $in: ["REPORTED", "UNDER_REVIEW"]
-                                }
-                            }
-                        },
-                        {
-                            $sort: { createdAt: -1 }
-                        },
-                        {
-                            $limit: 10
-                        },
+                        { $match: { status: { $in: ["REPORTED", "UNDER_REVIEW"] } } },
+                        { $sort: { createdAt: -1 } },
+                        { $limit: 10 },
                         {
                             $lookup: {
                                 from: "users",
                                 localField: "reportedBy",
                                 foreignField: "_id",
-                                pipeline: [
-                                    {
-                                        $project: {
-                                            name: 1,
-                                            email: 1,
-                                            phoneNumber: 1
-                                        }
-                                    }
-                                ],
+                                pipeline: [{ $project: { _id: 0, name: 1 } }],
                                 as: "reportedBy"
                             }
                         },
-                        {
-                            $unwind: {
-                                path: "$reportedBy",
-                                preserveNullAndEmptyArrays: true
-                            }
-                        },
+                        { $unwind: { path: "$reportedBy", preserveNullAndEmptyArrays: true } },
                         {
                             $lookup: {
                                 from: "departments",
                                 localField: "departmentId",
                                 foreignField: "_id",
-                                pipeline: [
-                                    {
-                                        $project: {
-                                            name: 1,
-                                            code: 1
-                                        }
-                                    }
-                                ],
+                                pipeline: [{ $project: { _id: 0, name: 1 } }],
                                 as: "department"
                             }
                         },
+                        { $unwind: { path: "$department", preserveNullAndEmptyArrays: true } },
                         {
-                            $unwind: {
-                                path: "$department",
-                                preserveNullAndEmptyArrays: true
-                            }
-                        },
-                        {
-                            $addFields: {
-                                image: {
-                                    $map: {
-                                        input: "$image",
-                                        as: "img",
-                                        in: "$$img.url"
-                                    }
-                                }
+                            $project: {
+                                title: 1,
+                                category: 1,
+                                status: 1,
+                                priority: 1,
+                                createdAt: 1,
+                                reportedBy: 1,
+                                department: 1
                             }
                         }
                     ]
@@ -1278,8 +1182,19 @@ export const cityAdminDashboard = AsyncHandler(async (req, res) => {
                 $unwind: "$issue"
             },
             {
-                $match: {
-                    "issue.district": userDistrict
+                $match: { "issue.district": userDistrict }
+            },
+            {
+                $project: {
+                    status: 1,
+                    plannedEndDate: 1,
+                    companyId: 1,
+                    updatedAt: 1,
+                    "progressUpdates.progressPercentage": 1,
+                    "issue._id": 1,
+                    "issue.title": 1,
+                    "issue.category": 1,
+                    "issue.departmentId": 1
                 }
             },
             {
@@ -1383,167 +1298,29 @@ export const cityAdminDashboard = AsyncHandler(async (req, res) => {
 
                     // Recent Projects
                     recentProjects: [
-                        {
-                            $sort: { updatedAt: -1 }
-                        },
-                        {
-                            $limit: 10
-                        },
-
-                        // Contractor
-                        {
-                            $lookup: {
-                                from: "users",
-                                localField: "contractorId",
-                                foreignField: "_id",
-                                pipeline: [
-                                    {
-                                        $project: {
-                                            name: 1,
-                                            email: 1,
-                                            phoneNumber: 1
-                                        }
-                                    }
-                                ],
-                                as: "contractor"
-                            }
-                        },
-                        {
-                            $unwind: {
-                                path: "$contractor",
-                                preserveNullAndEmptyArrays: true
-                            }
-                        },
-
-                        // Project Staff
-                        {
-                            $lookup: {
-                                from: "users",
-                                localField: "projectStaffId",
-                                foreignField: "_id",
-                                pipeline: [
-                                    {
-                                        $project: {
-                                            name: 1,
-                                            email: 1,
-                                            phoneNumber: 1
-                                        }
-                                    }
-                                ],
-                                as: "projectStaff"
-                            }
-                        },
-                        {
-                            $unwind: {
-                                path: "$projectStaff",
-                                preserveNullAndEmptyArrays: true
-                            }
-                        },
-
-                        // Company
+                        { $sort: { updatedAt: -1 } },
+                        { $limit: 10 },
                         {
                             $lookup: {
                                 from: "companies",
                                 localField: "companyId",
                                 foreignField: "_id",
-                                pipeline: [
-                                    {
-                                        $project: {
-                                            companyName: 1
-                                        }
-                                    }
-                                ],
+                                pipeline: [{ $project: { _id: 0, companyName: 1 } }],
                                 as: "company"
                             }
                         },
-                        {
-                            $unwind: {
-                                path: "$company",
-                                preserveNullAndEmptyArrays: true
-                            }
-                        },
-
-                        // Issue Information + Image URLs
-                        {
-                            $addFields: {
-                                issue: {
-                                    $mergeObjects: [
-                                        "$issue",
-                                        {
-                                            image: {
-                                                $map: {
-                                                    input: "$issue.image",
-                                                    as: "img",
-                                                    in: "$$img.url"
-                                                }
-                                            }
-                                        }
-                                    ]
-                                }
-                            }
-                        },
-
-                        // Progress and Completion Images
+                        { $unwind: { path: "$company", preserveNullAndEmptyArrays: true } },
                         {
                             $project: {
-                                issueId: 1,
-                                auctionId: 1,
-                                contractorId: 1,
-                                companyId: 1,
-                                projectStaffId: 1,
-                                plannedDurationDays: 1,
-                                plannedStartDate: 1,
-                                plannedEndDate: 1,
                                 status: 1,
-                                completedAt: 1,
-                                createdAt: 1,
-                                updatedAt: 1,
-
-                                issue: 1,
-                                contractor: 1,
-                                projectStaff: 1,
+                                plannedEndDate: 1,
                                 company: 1,
-
-                                progressUpdates: {
-                                    $map: {
-                                        input: "$progressUpdates",
-                                        as: "update",
-                                        in: {
-                                            _id: "$$update._id",
-                                            updatedBy: "$$update.updatedBy",
-                                            description: "$$update.description",
-                                            image: {
-                                                $map: {
-                                                    input: "$$update.image",
-                                                    as: "img",
-                                                    in: "$$img.url"
-                                                }
-                                            },
-                                            progressPercentage: "$$update.progressPercentage",
-                                            workDate: "$$update.workDate",
-                                            createdAt: "$$update.createdAt",
-                                            updatedAt: "$$update.updatedAt"
-                                        }
-                                    }
+                                currentProgress: {
+                                    $ifNull: [{ $max: "$progressUpdates.progressPercentage" }, 0]
                                 },
-
-                                completionSubmission: {
-                                    image: {
-                                        $map: {
-                                            input: {
-                                                $ifNull: [
-                                                    "$completionSubmission.image",
-                                                    []
-                                                ]
-                                            },
-                                            as: "img",
-                                            in: "$$img.url"
-                                        }
-                                    },
-                                    description: "$completionSubmission.description",
-                                    submittedBy: "$completionSubmission.submittedBy",
-                                    submittedAt: "$completionSubmission.submittedAt"
-                                }
+                                "issue._id": 1,
+                                "issue.title": 1,
+                                "issue.category": 1
                             }
                         }
                     ]
