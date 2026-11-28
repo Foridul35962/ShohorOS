@@ -1,4 +1,4 @@
-import { CitizenDashboardData } from "@/types/dashboardTypes";
+import { CitizenDashboardData, CityAdminDashboardData, DepartmentOfficerDashboardData, ModeratorDashboardData } from "@/types/dashboardTypes";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
 
@@ -19,12 +19,63 @@ export const citizenDashboard = createAsyncThunk(
     }
 )
 
+export const moderatorDashboard = createAsyncThunk(
+    "dashboard/moderator",
+    async (_: null, { rejectWithValue }) => {
+        try {
+            const res = await axios.get(`${SERVER_URL}/moderator`, {
+                withCredentials: true
+            })
+            return res.data
+        } catch (error) {
+            const err = error as AxiosError<any>
+            return rejectWithValue(err?.response?.data || "Something went wrong")
+        }
+    }
+)
+
+export const officerDashboard = createAsyncThunk(
+    "dashboard/officer",
+    async (_: null, { rejectWithValue }) => {
+        try {
+            const res = await axios.get(`${SERVER_URL}/officer`, {
+                withCredentials: true
+            })
+            return res.data
+        } catch (error) {
+            const err = error as AxiosError<any>
+            return rejectWithValue(err?.response?.data || "Something went wrong")
+        }
+    }
+)
+
+export const cityAdminDashboard = createAsyncThunk(
+    "dashboard/city-admin",
+    async (_: null, { rejectWithValue }) => {
+        try {
+            const res = await axios.get(`${SERVER_URL}/city-admin`, {
+                withCredentials: true
+            })
+            return res.data
+        } catch (error) {
+            const err = error as AxiosError<any>
+            return rejectWithValue(err?.response?.data || "Something went wrong")
+        }
+    }
+)
+
 export interface initialStateTypes {
     citizen: CitizenDashboardData | null
+    moderator: ModeratorDashboardData | null
+    officer: DepartmentOfficerDashboardData | null
+    admin: CityAdminDashboardData | null
 }
 
 const initialState: initialStateTypes = {
-    citizen: null
+    citizen: null,
+    moderator: null,
+    officer: null,
+    admin: null
 }
 
 const dashboardSlice = createSlice({
@@ -35,6 +86,18 @@ const dashboardSlice = createSlice({
         builder
             .addCase(citizenDashboard.fulfilled, (state, action) => {
                 state.citizen = action.payload.data
+            })
+        builder
+            .addCase(moderatorDashboard.fulfilled, (state, action) => {
+                state.moderator = action.payload.data
+            })
+        builder
+            .addCase(officerDashboard.fulfilled, (state, action) => {
+                state.officer = action.payload.data
+            })
+        builder
+            .addCase(cityAdminDashboard.fulfilled, (state, action) => {
+                state.admin = action.payload.data
             })
     },
 })
