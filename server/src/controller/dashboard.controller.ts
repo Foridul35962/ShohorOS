@@ -4,6 +4,11 @@ import AsyncHandler from "../helpers/AsyncHandler.js";
 import Issues from "../models/Issues.model.js";
 import ApiResponse from "../helpers/ApiResponse.js";
 import redis from "../config/redis.js";
+import RequestUsers from "../models/RequestUsers.model.js";
+import RequestCompany from "../models/RequestCompany.model.js";
+import Users from "../models/Users.model.js";
+import Departments from "../models/Department.model.js";
+import Projects from "../models/Project.model.js";
 
 export const citizenDashboard = AsyncHandler(async (req, res) => {
     const userId = req.user?._id;
@@ -403,6 +408,1235 @@ export const citizenDashboard = AsyncHandler(async (req, res) => {
             200,
             result,
             "Citizen dashboard fetched successfully"
+        )
+    );
+});
+
+export const moderatorDashboard = AsyncHandler(async (req, res) => {
+    const moderatorDistrict = req.user?.district;
+
+    if (!moderatorDistrict) {
+        throw new ApiErrors(401, "Moderator district not found");
+    }
+
+    const cacheKey = `dashboard:moderator:${moderatorDistrict}`;
+
+    // 1. Redis Cache
+    const cachedData = await redis.get(cacheKey);
+
+    if (cachedData) {
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                JSON.parse(cachedData),
+                "Moderator dashboard fetched successfully"
+            )
+        );
+    }
+
+    // 2. Aggregation Queries
+    const [citizens, contractors, issues] = await Promise.all([
+        // Citizen Requests
+        RequestUsers.aggregate([
+            {
+                $match: {
+                    district: moderatorDistrict
+                }
+            },
+            {
+                $sort: { createdAt: -1 }
+            },
+            {
+                $project: {
+                    password: 0,
+                    __v: 0
+                }
+            }
+        ]),
+
+        // Contractor Requests
+        RequestCompany.aggregate([
+            {
+                $match: {
+                    "address.district": moderatorDistrict
+                }
+            },
+            {
+                $sort: { createdAt: -1 }
+            },
+            {
+                $project: {
+                    password: 0,
+                    __v: 0
+                }
+            }
+        ]),
+
+        // Reported Issues
+        Issues.aggregate([
+            {
+                $match: {
+                    district: moderatorDistrict
+                }
+            },
+            {
+                $sort: { createdAt: -1 }
+            },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "reportedBy",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                name: 1,
+                                email: 1,
+                                phoneNumber: 1
+                            }
+                        }
+                    ],
+                    as: "reportedBy"
+                }
+            },
+            {
+                $unwind: {
+                    path: "$reportedBy",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+            {
+                $lookup: {
+                    from: "departments",
+                    localField: "departmentId",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                name: 1,
+                                code: 1
+                            }
+                        }
+                    ],
+                    as: "department"
+                }
+            },
+            {
+                $unwind: {
+                    path: "$department",
+                    preserveNullAndEmptyArrays: true
+                }
+            }
+        ])
+    ]);
+
+    // 3. Dashboard Statistics
+    const dashboardData = {
+        district: moderatorDistrict,
+
+        statistics: {
+            totalCitizenRequests: citizens.length,
+            totalContractorRequests: contractors.length,
+            totalIssues: issues.length,
+
+            reportedIssues: issues.filter(
+                issue => issue.status === "REPORTED"
+            ).length,
+
+            approvedIssues: issues.filter(
+                issue => issue.status === "APPROVED"
+            ).length,
+
+            rejectedIssues: issues.filter(
+                issue => issue.status === "REJECTED"
+            ).length,
+
+            inProgressIssues: issues.filter(
+                issue => issue.status === "IN_PROGRESS"
+            ).length,
+
+            resolvedIssues: issues.filter(
+                issue => issue.status === "RESOLVED"
+            ).length
+        },
+
+        citizenRequests: citizens,
+        contractorRequests: contractors,
+        issues
+    };
+
+    // 4. Store in Redis (60 seconds)
+    await redis.set(
+        cacheKey,
+        JSON.stringify(dashboardData),
+        "EX",
+        600
+    );
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            dashboardData,
+            "Moderator dashboard fetched successfully"
+        )
+    );
+});
+
+export const departmentOfficerDashboard = AsyncHandler(async (req, res) => {
+    const userId = req.user?._id;
+    const userDistrict = req.user?.district;
+
+    if (!userId || !userDistrict) {
+        throw new ApiErrors(401, "User is unauthorized");
+    }
+
+    // 1. Redis Cache
+    const cacheKey = `dashboard:officer:${userId}`;
+
+    const cachedData = await redis.get(cacheKey);
+
+    if (cachedData) {
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                JSON.parse(cachedData),
+                "Department officer dashboard fetched successfully"
+            )
+        );
+    }
+
+    // 2. Get Officer Department
+    const userDepartment = await Users.findById(userId)
+        .select("departmentId")
+        .lean();
+
+    if (!userDepartment?.departmentId) {
+        throw new ApiErrors(404, "Department not found");
+    }
+
+    const departmentId = userDepartment.departmentId;
+
+    // 3. Aggregation
+    const [department, projects] = await Promise.all([
+        Departments.findById(departmentId)
+            .select("name code description")
+            .lean(),
+
+        Projects.aggregate([
+            {
+                $lookup: {
+                    from: "issues",
+                    localField: "issueId",
+                    foreignField: "_id",
+                    as: "issue"
+                }
+            },
+            {
+                $unwind: "$issue"
+            },
+            {
+                $match: {
+                    "issue.departmentId": departmentId,
+                    "issue.district": userDistrict
+                }
+            },
+            {
+                $sort: {
+                    createdAt: -1
+                }
+            },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "contractorId",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                name: 1,
+                                email: 1,
+                                phoneNumber: 1
+                            }
+                        }
+                    ],
+                    as: "contractor"
+                }
+            },
+            {
+                $unwind: {
+                    path: "$contractor",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+            {
+                $lookup: {
+                    from: "users",
+                    localField: "projectStaffId",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                name: 1,
+                                email: 1,
+                                phoneNumber: 1
+                            }
+                        }
+                    ],
+                    as: "projectStaff"
+                }
+            },
+            {
+                $unwind: {
+                    path: "$projectStaff",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+            {
+                $lookup: {
+                    from: "companies",
+                    localField: "companyId",
+                    foreignField: "_id",
+                    pipeline: [
+                        {
+                            $project: {
+                                companyName: 1
+                            }
+                        }
+                    ],
+                    as: "company"
+                }
+            },
+            {
+                $unwind: {
+                    path: "$company",
+                    preserveNullAndEmptyArrays: true
+                }
+            },
+            {
+                $project: {
+                    issueId: 1,
+                    auctionId: 1,
+                    contractorId: 1,
+                    companyId: 1,
+                    projectStaffId: 1,
+                    plannedDurationDays: 1,
+                    plannedStartDate: 1,
+                    plannedEndDate: 1,
+                    status: 1,
+
+                    // Progress updates: only image URLs
+                    progressUpdates: {
+                        $map: {
+                            input: "$progressUpdates",
+                            as: "update",
+                            in: {
+                                _id: "$$update._id",
+                                updatedBy: "$$update.updatedBy",
+                                description: "$$update.description",
+                                image: {
+                                    $map: {
+                                        input: "$$update.image",
+                                        as: "img",
+                                        in: "$$img.url"
+                                    }
+                                },
+                                progressPercentage: "$$update.progressPercentage",
+                                workDate: "$$update.workDate",
+                                createdAt: "$$update.createdAt",
+                                updatedAt: "$$update.updatedAt"
+                            }
+                        }
+                    },
+
+                    // Completion submission: only image URLs
+                    completionSubmission: {
+                        image: {
+                            $map: {
+                                input: {
+                                    $ifNull: [
+                                        "$completionSubmission.image",
+                                        []
+                                    ]
+                                },
+                                as: "img",
+                                in: "$$img.url"
+                            }
+                        },
+                        description: "$completionSubmission.description",
+                        submittedBy: "$completionSubmission.submittedBy",
+                        submittedAt: "$completionSubmission.submittedAt"
+                    },
+
+                    completedAt: 1,
+                    createdAt: 1,
+                    updatedAt: 1,
+
+                    // Issue: only image URLs
+                    issue: {
+                        $mergeObjects: [
+                            "$issue",
+                            {
+                                image: {
+                                    $map: {
+                                        input: "$issue.image",
+                                        as: "img",
+                                        in: "$$img.url"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+
+                    contractor: 1,
+                    projectStaff: 1,
+                    company: 1
+                }
+            }
+        ])
+    ]);
+
+    if (!department) {
+        throw new ApiErrors(404, "Department not found");
+    }
+
+    // 4. Dashboard Statistics
+    const statistics = {
+        totalProjects: projects.length,
+
+        plannedProjects: projects.filter(
+            p => p.status === "PLANNED"
+        ).length,
+
+        inProgressProjects: projects.filter(
+            p => p.status === "IN_PROGRESS"
+        ).length,
+
+        workSubmittedProjects: projects.filter(
+            p => p.status === "WORK_SUBMITTED"
+        ).length,
+
+        revisionRequiredProjects: projects.filter(
+            p => p.status === "REVISION_REQUIRED"
+        ).length,
+
+        inspectionFailedProjects: projects.filter(
+            p => p.status === "INSPECTION_FAILED"
+        ).length,
+
+        completedProjects: projects.filter(
+            p => p.status === "COMPLETED"
+        ).length,
+
+        cancelledProjects: projects.filter(
+            p => p.status === "CANCELLED"
+        ).length
+    };
+
+    const dashboardData = {
+        district: userDistrict,
+        department,
+        statistics,
+        projects
+    };
+
+    // 5. Redis Cache (600 seconds)
+    await redis.set(
+        cacheKey,
+        JSON.stringify(dashboardData),
+        "EX",
+        600
+    );
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            dashboardData,
+            "Department officer dashboard fetched successfully"
+        )
+    );
+});
+
+export const cityAdminDashboard = AsyncHandler(async (req, res) => {
+    const userId = req.user?._id;
+    const userDistrict = req.user?.district;
+
+    if (!userId || !userDistrict) {
+        throw new ApiErrors(401, "User is unauthorized");
+    }
+
+    // 1. Redis Cache
+    const cacheKey = `dashboard:city-admin:${userId}`;
+
+    const cachedData = await redis.get(cacheKey);
+
+    if (cachedData) {
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                JSON.parse(cachedData),
+                "City admin dashboard fetched successfully"
+            )
+        );
+    }
+
+    // 2. Aggregation
+    const [issueData, projectData] = await Promise.all([
+
+        // =====================================
+        // ISSUE AGGREGATION
+        // =====================================
+        Issues.aggregate([
+            {
+                $match: {
+                    district: userDistrict
+                }
+            },
+            {
+                $facet: {
+
+                    // Issue Statistics
+                    overview: [
+                        {
+                            $group: {
+                                _id: null,
+                                totalIssues: { $sum: 1 },
+
+                                reported: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "REPORTED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                underReview: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "UNDER_REVIEW"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                rejected: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "REJECTED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                approved: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "APPROVED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                projectCreated: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "PROJECT_CREATED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                inProgress: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "IN_PROGRESS"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                awaitingInspection: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "AWAITING_INSPECTION"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                revisionRequired: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "REVISION_REQUIRED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                resolved: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "RESOLVED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                cancelled: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "CANCELLED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            $project: {
+                                _id: 0
+                            }
+                        }
+                    ],
+
+                    // Category-wise Reports
+                    categoryStats: [
+                        {
+                            $group: {
+                                _id: "$category",
+                                count: { $sum: 1 }
+                            }
+                        },
+                        {
+                            $sort: { count: -1 }
+                        }
+                    ],
+
+                    // Priority-wise Reports
+                    priorityStats: [
+                        {
+                            $group: {
+                                _id: "$priority",
+                                count: { $sum: 1 }
+                            }
+                        },
+                        {
+                            $sort: { _id: 1 }
+                        }
+                    ],
+
+                    // Department-wise Reports
+                    departmentStats: [
+                        {
+                            $group: {
+                                _id: "$departmentId",
+                                totalIssues: { $sum: 1 },
+
+                                pendingIssues: {
+                                    $sum: {
+                                        $cond: [
+                                            { $in: ["$status", ["REPORTED", "UNDER_REVIEW"]] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                resolvedIssues: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "RESOLVED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            $lookup: {
+                                from: "departments",
+                                localField: "_id",
+                                foreignField: "_id",
+                                pipeline: [
+                                    {
+                                        $project: {
+                                            name: 1,
+                                            code: 1
+                                        }
+                                    }
+                                ],
+                                as: "department"
+                            }
+                        },
+                        {
+                            $unwind: {
+                                path: "$department",
+                                preserveNullAndEmptyArrays: true
+                            }
+                        },
+                        {
+                            $project: {
+                                _id: 0,
+                                departmentId: "$_id",
+                                department: 1,
+                                totalIssues: 1,
+                                pendingIssues: 1,
+                                resolvedIssues: 1
+                            }
+                        },
+                        {
+                            $sort: { totalIssues: -1 }
+                        }
+                    ],
+
+                    // Recent Reports
+                    recentReports: [
+                        {
+                            $sort: { createdAt: -1 }
+                        },
+                        {
+                            $limit: 10
+                        },
+
+                        // Reporter
+                        {
+                            $lookup: {
+                                from: "users",
+                                localField: "reportedBy",
+                                foreignField: "_id",
+                                pipeline: [
+                                    {
+                                        $project: {
+                                            name: 1,
+                                            email: 1,
+                                            phoneNumber: 1
+                                        }
+                                    }
+                                ],
+                                as: "reportedBy"
+                            }
+                        },
+                        {
+                            $unwind: {
+                                path: "$reportedBy",
+                                preserveNullAndEmptyArrays: true
+                            }
+                        },
+
+                        // Department
+                        {
+                            $lookup: {
+                                from: "departments",
+                                localField: "departmentId",
+                                foreignField: "_id",
+                                pipeline: [
+                                    {
+                                        $project: {
+                                            name: 1,
+                                            code: 1
+                                        }
+                                    }
+                                ],
+                                as: "department"
+                            }
+                        },
+                        {
+                            $unwind: {
+                                path: "$department",
+                                preserveNullAndEmptyArrays: true
+                            }
+                        },
+
+                        // Related Project Summary
+                        {
+                            $lookup: {
+                                from: "projects",
+                                localField: "_id",
+                                foreignField: "issueId",
+                                pipeline: [
+                                    {
+                                        $project: {
+                                            status: 1,
+                                            plannedStartDate: 1,
+                                            plannedEndDate: 1,
+                                            completedAt: 1
+                                        }
+                                    }
+                                ],
+                                as: "project"
+                            }
+                        },
+                        {
+                            $unwind: {
+                                path: "$project",
+                                preserveNullAndEmptyArrays: true
+                            }
+                        },
+
+                        // Image URLs only
+                        {
+                            $addFields: {
+                                image: {
+                                    $map: {
+                                        input: "$image",
+                                        as: "img",
+                                        in: "$$img.url"
+                                    }
+                                }
+                            }
+                        }
+                    ],
+
+                    // Pending Reports
+                    pendingReports: [
+                        {
+                            $match: {
+                                status: {
+                                    $in: ["REPORTED", "UNDER_REVIEW"]
+                                }
+                            }
+                        },
+                        {
+                            $sort: { createdAt: -1 }
+                        },
+                        {
+                            $limit: 10
+                        },
+                        {
+                            $lookup: {
+                                from: "users",
+                                localField: "reportedBy",
+                                foreignField: "_id",
+                                pipeline: [
+                                    {
+                                        $project: {
+                                            name: 1,
+                                            email: 1,
+                                            phoneNumber: 1
+                                        }
+                                    }
+                                ],
+                                as: "reportedBy"
+                            }
+                        },
+                        {
+                            $unwind: {
+                                path: "$reportedBy",
+                                preserveNullAndEmptyArrays: true
+                            }
+                        },
+                        {
+                            $lookup: {
+                                from: "departments",
+                                localField: "departmentId",
+                                foreignField: "_id",
+                                pipeline: [
+                                    {
+                                        $project: {
+                                            name: 1,
+                                            code: 1
+                                        }
+                                    }
+                                ],
+                                as: "department"
+                            }
+                        },
+                        {
+                            $unwind: {
+                                path: "$department",
+                                preserveNullAndEmptyArrays: true
+                            }
+                        },
+                        {
+                            $addFields: {
+                                image: {
+                                    $map: {
+                                        input: "$image",
+                                        as: "img",
+                                        in: "$$img.url"
+                                    }
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ]),
+
+        // =====================================
+        // PROJECT AGGREGATION
+        // =====================================
+        Projects.aggregate([
+            {
+                $lookup: {
+                    from: "issues",
+                    localField: "issueId",
+                    foreignField: "_id",
+                    as: "issue"
+                }
+            },
+            {
+                $unwind: "$issue"
+            },
+            {
+                $match: {
+                    "issue.district": userDistrict
+                }
+            },
+            {
+                $facet: {
+
+                    // Project Statistics
+                    overview: [
+                        {
+                            $group: {
+                                _id: null,
+                                totalProjects: { $sum: 1 },
+
+                                planned: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "PLANNED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                inProgress: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "IN_PROGRESS"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                workSubmitted: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "WORK_SUBMITTED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                inspectionFailed: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "INSPECTION_FAILED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                revisionRequired: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "REVISION_REQUIRED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                completed: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "COMPLETED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                },
+
+                                cancelled: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "CANCELLED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                }
+                            }
+                        },
+                        {
+                            $project: {
+                                _id: 0
+                            }
+                        }
+                    ],
+
+                    // Department-wise Project Count
+                    departmentProjectStats: [
+                        {
+                            $group: {
+                                _id: "$issue.departmentId",
+                                totalProjects: { $sum: 1 },
+                                completedProjects: {
+                                    $sum: {
+                                        $cond: [
+                                            { $eq: ["$status", "COMPLETED"] },
+                                            1, 0
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    ],
+
+                    // Recent Projects
+                    recentProjects: [
+                        {
+                            $sort: { updatedAt: -1 }
+                        },
+                        {
+                            $limit: 10
+                        },
+
+                        // Contractor
+                        {
+                            $lookup: {
+                                from: "users",
+                                localField: "contractorId",
+                                foreignField: "_id",
+                                pipeline: [
+                                    {
+                                        $project: {
+                                            name: 1,
+                                            email: 1,
+                                            phoneNumber: 1
+                                        }
+                                    }
+                                ],
+                                as: "contractor"
+                            }
+                        },
+                        {
+                            $unwind: {
+                                path: "$contractor",
+                                preserveNullAndEmptyArrays: true
+                            }
+                        },
+
+                        // Project Staff
+                        {
+                            $lookup: {
+                                from: "users",
+                                localField: "projectStaffId",
+                                foreignField: "_id",
+                                pipeline: [
+                                    {
+                                        $project: {
+                                            name: 1,
+                                            email: 1,
+                                            phoneNumber: 1
+                                        }
+                                    }
+                                ],
+                                as: "projectStaff"
+                            }
+                        },
+                        {
+                            $unwind: {
+                                path: "$projectStaff",
+                                preserveNullAndEmptyArrays: true
+                            }
+                        },
+
+                        // Company
+                        {
+                            $lookup: {
+                                from: "companies",
+                                localField: "companyId",
+                                foreignField: "_id",
+                                pipeline: [
+                                    {
+                                        $project: {
+                                            companyName: 1
+                                        }
+                                    }
+                                ],
+                                as: "company"
+                            }
+                        },
+                        {
+                            $unwind: {
+                                path: "$company",
+                                preserveNullAndEmptyArrays: true
+                            }
+                        },
+
+                        // Issue Information + Image URLs
+                        {
+                            $addFields: {
+                                issue: {
+                                    $mergeObjects: [
+                                        "$issue",
+                                        {
+                                            image: {
+                                                $map: {
+                                                    input: "$issue.image",
+                                                    as: "img",
+                                                    in: "$$img.url"
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+
+                        // Progress and Completion Images
+                        {
+                            $project: {
+                                issueId: 1,
+                                auctionId: 1,
+                                contractorId: 1,
+                                companyId: 1,
+                                projectStaffId: 1,
+                                plannedDurationDays: 1,
+                                plannedStartDate: 1,
+                                plannedEndDate: 1,
+                                status: 1,
+                                completedAt: 1,
+                                createdAt: 1,
+                                updatedAt: 1,
+
+                                issue: 1,
+                                contractor: 1,
+                                projectStaff: 1,
+                                company: 1,
+
+                                progressUpdates: {
+                                    $map: {
+                                        input: "$progressUpdates",
+                                        as: "update",
+                                        in: {
+                                            _id: "$$update._id",
+                                            updatedBy: "$$update.updatedBy",
+                                            description: "$$update.description",
+                                            image: {
+                                                $map: {
+                                                    input: "$$update.image",
+                                                    as: "img",
+                                                    in: "$$img.url"
+                                                }
+                                            },
+                                            progressPercentage: "$$update.progressPercentage",
+                                            workDate: "$$update.workDate",
+                                            createdAt: "$$update.createdAt",
+                                            updatedAt: "$$update.updatedAt"
+                                        }
+                                    }
+                                },
+
+                                completionSubmission: {
+                                    image: {
+                                        $map: {
+                                            input: {
+                                                $ifNull: [
+                                                    "$completionSubmission.image",
+                                                    []
+                                                ]
+                                            },
+                                            as: "img",
+                                            in: "$$img.url"
+                                        }
+                                    },
+                                    description: "$completionSubmission.description",
+                                    submittedBy: "$completionSubmission.submittedBy",
+                                    submittedAt: "$completionSubmission.submittedAt"
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ])
+    ]);
+
+    // 3. Extract Aggregation Results
+    const issueResult = issueData[0] || {};
+    const projectResult = projectData[0] || {};
+
+    const issueOverview = issueResult.overview?.[0] || {};
+    const projectOverview = projectResult.overview?.[0] || {};
+
+    const departmentStats = issueResult.departmentStats || [];
+    const departmentProjectStats =
+        projectResult.departmentProjectStats || [];
+
+    // 4. Combine Department Statistics
+    const departmentPerformance = departmentStats.map((item: {
+        departmentId: unknown;
+        [key: string]: unknown;
+    }) => {
+        const projectStat = departmentProjectStats.find(
+            (p: { _id: unknown }) => String(p._id) === String(item.departmentId)
+        );
+
+        return {
+            ...item,
+            totalProjects: projectStat?.totalProjects || 0,
+            completedProjects: projectStat?.completedProjects || 0
+        };
+    });
+
+    // 5. Dashboard Data
+    const dashboardData = {
+        district: userDistrict,
+
+        overview: {
+            totalIssues: issueOverview.totalIssues || 0,
+            pendingIssues:
+                (issueOverview.reported || 0) +
+                (issueOverview.underReview || 0),
+
+            resolvedIssues: issueOverview.resolved || 0,
+            rejectedIssues: issueOverview.rejected || 0,
+
+            totalProjects: projectOverview.totalProjects || 0,
+            activeProjects:
+                (projectOverview.planned || 0) +
+                (projectOverview.inProgress || 0) +
+                (projectOverview.workSubmitted || 0) +
+                (projectOverview.inspectionFailed || 0) +
+                (projectOverview.revisionRequired || 0),
+
+            completedProjects: projectOverview.completed || 0
+        },
+
+        issueStatistics: {
+            ...issueOverview
+        },
+
+        projectStatistics: {
+            ...projectOverview
+        },
+
+        categoryStats: issueResult.categoryStats || [],
+
+        priorityStats: issueResult.priorityStats || [],
+
+        departmentPerformance,
+
+        recentReports: issueResult.recentReports || [],
+
+        pendingReports: issueResult.pendingReports || [],
+
+        recentProjects: projectResult.recentProjects || []
+    };
+
+    // 6. Redis Cache (600 seconds)
+    await redis.set(
+        cacheKey,
+        JSON.stringify(dashboardData),
+        "EX",
+        600
+    );
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            dashboardData,
+            "City admin dashboard fetched successfully"
         )
     );
 });
