@@ -9,7 +9,6 @@ export interface DashboardStatistics {
     rejectedIssues: number;
 }
 
-
 export interface IssueDepartment {
     name: string;
     code: string;
@@ -22,12 +21,11 @@ export interface ProgressUpdate {
     image: IssueImage[];
 }
 
-
-export interface ProjectCompletionSubmission {
+export interface CompletionSubmission {
     image: IssueImage[];
     description: string;
-    submittedBy: string | null;
-    submittedAt: string | null;
+    submittedBy?: string | null;
+    submittedAt?: string | null;
 }
 
 export interface CitizenProject {
@@ -69,7 +67,6 @@ export interface CitizenDashboardData {
     recentIssues: CitizenIssue[];
 }
 
-
 export interface ModeratorCitizenRequest {
     _id: string;
     name: string;
@@ -107,7 +104,7 @@ export interface ModeratorIssue {
     title: string;
     description: string;
 
-    category:IssueCategory;
+    category: IssueCategory;
 
     district: string;
 
@@ -142,7 +139,7 @@ export interface ModeratorIssue {
         code: string;
     } | null;
 
-    status: IssueStatus
+    status: IssueStatus;
 
     projectId: string | null;
     priority?: 1 | 2 | 3 | 4 | 5;
@@ -203,7 +200,7 @@ export interface ProjectProgressUpdate {
     updatedAt: string;
 }
 
-export interface CompletionSubmission {
+export interface ProjectCompletionSubmission {
     image: IssueImage[];
     description: string;
     submittedBy: string | null;
@@ -215,7 +212,7 @@ export interface ProjectIssue {
     title: string;
     description: string;
 
-    category:IssueCategory;
+    category: IssueCategory;
 
     district: string;
 
@@ -264,7 +261,7 @@ export interface DepartmentProject {
 
     progressUpdates: ProjectProgressUpdate[];
 
-    completionSubmission: CompletionSubmission;
+    completionSubmission: ProjectCompletionSubmission;
 
     completedAt: string | null;
 
@@ -342,9 +339,8 @@ export interface CityAdminReport {
 }
 
 export interface CityAdminDepartmentPerformance {
-  _id: string;
-  departmentName: string;
-  departmentCode: string;
+  departmentId: string;
+  department: { _id: string; name: string; code: string } | null;
   totalIssues: number;
   pendingIssues: number;
   resolvedIssues: number;
@@ -434,27 +430,27 @@ export interface CityAdminOverview {
 
 export interface CityAdminIssueStatistics {
   totalIssues: number;
-  reportedIssues: number;
-  underReviewIssues: number;
-  rejectedIssues: number;
-  approvedIssues: number;
-  projectCreatedIssues: number;
-  inProgressIssues: number;
-  awaitingInspectionIssues: number;
-  revisionRequiredIssues: number;
-  resolvedIssues: number;
-  cancelledIssues: number;
+  reported: number;
+  underReview: number;
+  rejected: number;
+  approved: number;
+  projectCreated: number;
+  inProgress: number;
+  awaitingInspection: number;
+  revisionRequired: number;
+  resolved: number;
+  cancelled: number;
 }
 
 export interface CityAdminProjectStatistics {
   totalProjects: number;
-  plannedProjects: number;
-  inProgressProjects: number;
-  workSubmittedProjects: number;
-  inspectionFailedProjects: number;
-  revisionRequiredProjects: number;
-  completedProjects: number;
-  cancelledProjects: number;
+  planned: number;
+  inProgress: number;
+  workSubmitted: number;
+  inspectionFailed: number;
+  revisionRequired: number;
+  completed: number;
+  cancelled: number;
 }
 
 export interface CityAdminDashboardData {
