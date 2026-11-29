@@ -298,95 +298,184 @@ export interface DepartmentOfficerDashboardData {
 
 
 export interface CityAdminDepartment {
-  _id: string;
-  name: string;
-  code: string;
+    _id: string;
+    name: string;
+    code: string;
 }
 
 export interface CityAdminDepartmentPerformance {
-  departmentId: string;
-  department: { _id: string; name: string; code: string } | null;
-  totalIssues: number;
-  pendingIssues: number;
-  resolvedIssues: number;
-  totalProjects: number;
-  completedProjects: number;
+    departmentId: string;
+    department: { _id: string; name: string; code: string } | null;
+    totalIssues: number;
+    pendingIssues: number;
+    resolvedIssues: number;
+    totalProjects: number;
+    completedProjects: number;
 }
 
 export interface CityAdminCategoryStats {
-  _id: string;
-  count: number;
+    _id: string;
+    count: number;
 }
 
 export interface CityAdminPriorityStats {
-  _id: number | null;
-  count: number;
+    _id: number | null;
+    count: number;
 }
 
 export interface CityAdminReport {
-  _id: string;
-  title: string;
-  category: string;
-  status: string;
-  priority?: number;
-  createdAt: string;
-  reportedBy?: { name: string };
-  department?: { name: string };
+    _id: string;
+    title: string;
+    category: string;
+    status: string;
+    priority?: number;
+    createdAt: string;
+    reportedBy?: { name: string };
+    department?: { name: string };
 }
 
 export interface CityAdminProject {
-  _id: string;
-  status: string;
-  plannedEndDate: string | null;
-  currentProgress: number;
-  company?: { companyName: string };
-  issue: { _id: string; title: string; category: string };
+    _id: string;
+    status: string;
+    plannedEndDate: string | null;
+    currentProgress: number;
+    company?: { companyName: string };
+    issue: { _id: string; title: string; category: string };
 }
 
 export interface CityAdminOverview {
-  totalIssues: number;
-  pendingIssues: number;
-  resolvedIssues: number;
-  rejectedIssues: number;
-  totalProjects: number;
-  activeProjects: number;
-  completedProjects: number;
+    totalIssues: number;
+    pendingIssues: number;
+    resolvedIssues: number;
+    rejectedIssues: number;
+    totalProjects: number;
+    activeProjects: number;
+    completedProjects: number;
 }
 
 export interface CityAdminIssueStatistics {
-  totalIssues: number;
-  reported: number;
-  underReview: number;
-  rejected: number;
-  approved: number;
-  projectCreated: number;
-  inProgress: number;
-  awaitingInspection: number;
-  revisionRequired: number;
-  resolved: number;
-  cancelled: number;
+    totalIssues: number;
+    reported: number;
+    underReview: number;
+    rejected: number;
+    approved: number;
+    projectCreated: number;
+    inProgress: number;
+    awaitingInspection: number;
+    revisionRequired: number;
+    resolved: number;
+    cancelled: number;
 }
 
 export interface CityAdminProjectStatistics {
-  totalProjects: number;
-  planned: number;
-  inProgress: number;
-  workSubmitted: number;
-  inspectionFailed: number;
-  revisionRequired: number;
-  completed: number;
-  cancelled: number;
+    totalProjects: number;
+    planned: number;
+    inProgress: number;
+    workSubmitted: number;
+    inspectionFailed: number;
+    revisionRequired: number;
+    completed: number;
+    cancelled: number;
 }
 
 export interface CityAdminDashboardData {
-  district: string;
-  overview: CityAdminOverview;
-  issueStatistics: CityAdminIssueStatistics;
-  projectStatistics: CityAdminProjectStatistics;
-  categoryStats: CityAdminCategoryStats[];
-  priorityStats: CityAdminPriorityStats[];
-  departmentPerformance: CityAdminDepartmentPerformance[];
-  recentReports: CityAdminReport[];
-  pendingReports: CityAdminReport[];
-  recentProjects: CityAdminProject[];
+    district: string;
+    overview: CityAdminOverview;
+    issueStatistics: CityAdminIssueStatistics;
+    projectStatistics: CityAdminProjectStatistics;
+    categoryStats: CityAdminCategoryStats[];
+    priorityStats: CityAdminPriorityStats[];
+    departmentPerformance: CityAdminDepartmentPerformance[];
+    recentReports: CityAdminReport[];
+    pendingReports: CityAdminReport[];
+    recentProjects: CityAdminProject[];
+}
+
+export interface ContractorDashboardResponse {
+    contractor: {
+        name: string;
+        district: string;
+        company: {
+            companyName: string;
+            image?: {
+                url?: string;
+            };
+        } | null;
+    };
+
+    overview: {
+        bids: {
+            total: number;
+            submitted: number;
+            accepted: number;
+            rejected: number;
+            withdrawn: number;
+        };
+
+        projects: {
+            total: number;
+            planned: number;
+            inProgress: number;
+            workSubmitted: number;
+            inspectionFailed: number;
+            revisionRequired: number;
+            completed: number;
+            cancelled: number;
+            averageProgress: number;
+        };
+    };
+
+    recentBids: {
+        _id: string;
+        proposedBudget: number;
+        estimatedDurationDays: number;
+        status: "SUBMITTED" | "WITHDRAWN" | "ACCEPTED" | "REJECTED";
+        submittedAt: string;
+
+        auction: {
+            status:
+            | "SCHEDULED"
+            | "ACTIVE"
+            | "ENDED"
+            | "AWAITING_SELECTION"
+            | "WINNER_SELECTED"
+            | "CANCELLED";
+            deadline: string;
+        } | null;
+
+        issue: {
+            _id: string;
+            title: string;
+            category: string;
+        } | null;
+    }[];
+
+    recentProjects: {
+        _id: string;
+        status: string;
+        plannedEndDate: string;
+        progressPercentage: number;
+
+        issue: {
+            _id: string;
+            title: string;
+            category: string;
+        } | null;
+
+        department: {
+            name: string;
+        } | null;
+    }[];
+
+    availableAuctions: {
+        _id: string;
+        deadline: string;
+        status: "ACTIVE" | "SCHEDULED";
+
+        issue: {
+            _id: string;
+            title: string;
+            category: string;
+        };
+    }[];
 }
