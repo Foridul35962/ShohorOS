@@ -8,6 +8,7 @@ import CitizenDashboardView from "@/components/dashboard/CitizenDashboardView"
 import { DashboardLocked } from "@/components/dashboard/DashboardUi"
 import ModeratorDashboardView from "@/components/dashboard/ModeratorDashboardView"
 import OfficerDashboardView from "@/components/dashboard/OfficerDashboardView"
+import ContractorDashboardView from "@/components/dashboard/ContractorDashboardView"
 
 export default function DashboardPage() {
   const { user } = useSelector((state: RootState) => state.auth)
@@ -22,6 +23,8 @@ export default function DashboardPage() {
       return <OfficerDashboardView />
     case "city-admin":
       return <AdminDashboardView />
+    case "contractor":
+      return <ContractorDashboardView />
     default:
       return <DashboardLocked />
   }
