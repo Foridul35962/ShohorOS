@@ -1,0 +1,15 @@
+import express from "express"
+import * as controller from "../controller/dashboard.controller.js"
+import protect from "../middlewares/protect.js"
+import isModerator from "../middlewares/isModerator.js"
+import isOfficer from "../middlewares/isOfficer.js"
+import isAdmin from "../middlewares/isAdmin.js"
+
+const dashboardRouter = express.Router()
+
+dashboardRouter.get('/citizen', protect, controller.citizenDashboard)
+dashboardRouter.get('/moderator', protect, isModerator, controller.moderatorDashboard)
+dashboardRouter.get('/officer', protect, isOfficer, controller.departmentOfficerDashboard)
+dashboardRouter.get('/city-admin', protect, isAdmin, controller.cityAdminDashboard)
+
+export default dashboardRouter
