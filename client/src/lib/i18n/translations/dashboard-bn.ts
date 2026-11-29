@@ -136,6 +136,52 @@ const dashboardBn: typeof dashboardEn = {
     projects: { title: "সাম্প্রতিক প্রকল্প", empty: "এখনও কোনো প্রকল্প নেই।", company: "প্রতিষ্ঠান {name}" },
     reportedBy: "জানিয়েছেন {name}",
   },
+  contractor: {
+    title: "ঠিকাদার ড্যাশবোর্ড",
+    welcome: "আবার স্বাগতম, {name}",
+    subtitle: "আপনার দর, খোলা নিলাম ও প্রকল্প অনুসরণ করুন।",
+    logoAlt: "{name}-এর লোগো",
+    openAuctions: "খোলা নিলাম",
+    myProjects: "আমার প্রকল্প",
+    bids: {
+      label: "আপনার দরের সারাংশ",
+      total: "মোট দর",
+      submitted: "জমা দেওয়া",
+      accepted: "গৃহীত",
+      rejected: "প্রত্যাখ্যাত",
+      withdrawn: "প্রত্যাহার করা",
+    },
+    projects: {
+      label: "আপনার প্রকল্পের সারাংশ",
+      total: "মোট প্রকল্প",
+      planned: "পরিকল্পিত",
+      inProgress: "চলমান",
+      workSubmitted: "কাজ জমা হয়েছে",
+      inspectionFailed: "পরিদর্শনে অনুত্তীর্ণ",
+      revisionRequired: "সংশোধন প্রয়োজন",
+      completed: "সম্পন্ন",
+      cancelled: "বাতিল",
+      average: "আপনার প্রকল্পগুলোর গড় অগ্রগতি",
+    },
+    auctions: {
+      title: "খোলা নিলাম",
+      empty: "এখন কোনো খোলা নিলাম নেই।",
+      deadline: "শেষ সময় {date}",
+    },
+    recentBids: {
+      title: "সাম্প্রতিক দর",
+      empty: "আপনি এখনও কোনো দর দেননি।",
+      budget: "বাজেট {amount}",
+      days: "{count} দিন",
+      submittedOn: "জমা দেওয়া হয়েছে {date}",
+      auctionDeadline: "নিলামের শেষ সময় {date}",
+    },
+    recentProjects: {
+      title: "সাম্প্রতিক প্রকল্প",
+      empty: "আপনার এখনও কোনো প্রকল্প নেই।",
+      department: "বিভাগ {name}",
+    },
+  },
 };
 
 export default dashboardBn;

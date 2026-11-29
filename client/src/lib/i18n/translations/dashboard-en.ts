@@ -134,6 +134,52 @@ const dashboardEn = {
     projects: { title: "Recent projects", empty: "No projects yet.", company: "Company {name}" },
     reportedBy: "By {name}",
   },
+  contractor: {
+    title: "Contractor dashboard",
+    welcome: "Welcome back, {name}",
+    subtitle: "Track your bids, open auctions and projects.",
+    logoAlt: "Logo of {name}",
+    openAuctions: "Open auctions",
+    myProjects: "My projects",
+    bids: {
+      label: "Summary of your bids",
+      total: "Total bids",
+      submitted: "Submitted",
+      accepted: "Accepted",
+      rejected: "Rejected",
+      withdrawn: "Withdrawn",
+    },
+    projects: {
+      label: "Summary of your projects",
+      total: "Total projects",
+      planned: "Planned",
+      inProgress: "In progress",
+      workSubmitted: "Work submitted",
+      inspectionFailed: "Inspection failed",
+      revisionRequired: "Revision required",
+      completed: "Completed",
+      cancelled: "Cancelled",
+      average: "Average progress of your projects",
+    },
+    auctions: {
+      title: "Open auctions",
+      empty: "No open auctions right now.",
+      deadline: "Deadline {date}",
+    },
+    recentBids: {
+      title: "Recent bids",
+      empty: "You have not placed any bid yet.",
+      budget: "Budget {amount}",
+      days: "{count} days",
+      submittedOn: "Submitted {date}",
+      auctionDeadline: "Auction deadline {date}",
+    },
+    recentProjects: {
+      title: "Recent projects",
+      empty: "You have no projects yet.",
+      department: "Department {name}",
+    },
+  },
 };
 
 export default dashboardEn;

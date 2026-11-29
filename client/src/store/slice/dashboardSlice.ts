@@ -1,4 +1,4 @@
-import { CitizenDashboardData, CityAdminDashboardData, DepartmentOfficerDashboardData, ModeratorDashboardData } from "@/types/dashboardTypes";
+import { CitizenDashboardData, CityAdminDashboardData, ContractorDashboardResponse, DepartmentOfficerDashboardData, ModeratorDashboardData } from "@/types/dashboardTypes";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
 
@@ -64,18 +64,35 @@ export const cityAdminDashboard = createAsyncThunk(
     }
 )
 
+export const contractorDashboard = createAsyncThunk(
+    "dashboard/contractor",
+    async (_: null, { rejectWithValue }) => {
+        try {
+            const res = await axios.get(`${SERVER_URL}/contractor`, {
+                withCredentials: true
+            })
+            return res.data
+        } catch (error) {
+            const err = error as AxiosError<any>
+            return rejectWithValue(err?.response?.data || "Something went wrong")
+        }
+    }
+)
+
 export interface initialStateTypes {
     citizen: CitizenDashboardData | null
     moderator: ModeratorDashboardData | null
     officer: DepartmentOfficerDashboardData | null
     admin: CityAdminDashboardData | null
+    contractor: ContractorDashboardResponse | null
 }
 
 const initialState: initialStateTypes = {
     citizen: null,
     moderator: null,
     officer: null,
-    admin: null
+    admin: null,
+    contractor: null
 }
 
 const dashboardSlice = createSlice({
@@ -98,6 +115,10 @@ const dashboardSlice = createSlice({
         builder
             .addCase(cityAdminDashboard.fulfilled, (state, action) => {
                 state.admin = action.payload.data
+            })
+        builder
+            .addCase(contractorDashboard.fulfilled, (state, action) => {
+                state.contractor = action.payload.data
             })
     },
 })
