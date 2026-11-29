@@ -1417,3 +1417,453 @@ export const cityAdminDashboard = AsyncHandler(async (req, res) => {
         )
     );
 });
+
+export const contractorDashboard = AsyncHandler(async (req, res) => {
+    const userId = req.user?._id;
+    const userDistrict = req.user?.district;
+
+    if (!userId || !userDistrict) {
+        throw new ApiErrors(401, "Unauthorized access");
+    }
+
+    const cacheKey = `dashboard:contractor:${userId}`;
+
+    const cachedData = await redis.get(cacheKey);
+
+    if (cachedData) {
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                JSON.parse(cachedData),
+                "Contractor dashboard fetched successfully"
+            )
+        );
+    }
+
+    const [dashboard] = await Users.aggregate([
+        {
+            $match: {
+                _id: new mongoose.Types.ObjectId(userId),
+                role: "contractor"
+            }
+        },
+
+        // Company
+        {
+            $lookup: {
+                from: "companies",
+                localField: "companyId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            _id: 0,
+                            companyName: 1,
+                            "image.url": 1
+                        }
+                    }
+                ],
+                as: "company"
+            }
+        },
+
+        {
+            $unwind: {
+                path: "$company",
+                preserveNullAndEmptyArrays: true
+            }
+        },
+
+        // Bids
+        {
+            $lookup: {
+                from: "bids",
+                let: { contractorId: "$_id" },
+                pipeline: [
+                    {
+                        $match: {
+                            $expr: {
+                                $eq: ["$contractorId", "$$contractorId"]
+                            }
+                        }
+                    },
+
+                    {
+                        $facet: {
+                            // Bid statistics
+                            stats: [
+                                {
+                                    $group: {
+                                        _id: "$status",
+                                        count: { $sum: 1 }
+                                    }
+                                }
+                            ],
+
+                            // Recent bids
+                            recent: [
+                                { $sort: { submittedAt: -1 } },
+                                { $limit: 5 },
+
+                                {
+                                    $lookup: {
+                                        from: "auctions",
+                                        localField: "auctionId",
+                                        foreignField: "_id",
+                                        pipeline: [
+                                            { $project: { _id: 0, issueId: 1, status: 1, deadline: 1 } }
+                                        ],
+                                        as: "auction"
+                                    }
+                                },
+
+                                {
+                                    $unwind: {
+                                        path: "$auction",
+                                        preserveNullAndEmptyArrays: true
+                                    }
+                                },
+
+                                {
+                                    $lookup: {
+                                        from: "issues",
+                                        localField: "auction.issueId",
+                                        foreignField: "_id",
+                                        pipeline: [
+                                            {
+                                                $project: {
+                                                    title: 1,
+                                                    category: 1
+                                                }
+                                            }
+                                        ],
+                                        as: "issue"
+                                    }
+                                },
+
+                                {
+                                    $unwind: {
+                                        path: "$issue",
+                                        preserveNullAndEmptyArrays: true
+                                    }
+                                },
+                                {
+                                    $project: {
+                                        _id: 1,
+                                        proposedBudget: 1,
+                                        estimatedDurationDays: 1,
+                                        status: 1,
+                                        submittedAt: 1,
+
+                                        auction: {
+                                            $cond: [
+                                                { $gt: ["$auction.deadline", null] },
+                                                { status: "$auction.status", deadline: "$auction.deadline" },
+                                                null
+                                            ]
+                                        },
+
+                                        issue: {
+                                            $cond: [
+                                                { $gt: ["$issue._id", null] },
+                                                { _id: "$issue._id", title: "$issue.title", category: "$issue.category" },
+                                                null
+                                            ]
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ],
+                as: "bidData"
+            }
+        },
+
+        // Projects
+        {
+            $lookup: {
+                from: "projects",
+                let: {
+                    contractorId: "$_id",
+                    companyId: "$companyId"
+                },
+                pipeline: [
+                    {
+                        $match: {
+                            $expr: {
+                                $and: [
+                                    { $eq: ["$contractorId", "$$contractorId"] },
+                                    { $eq: ["$companyId", "$$companyId"] }
+                                ]
+                            }
+                        }
+                    },
+
+                    {
+                        $facet: {
+                            // Project statistics
+                            stats: [
+                                {
+                                    $group: {
+                                        _id: "$status",
+                                        count: { $sum: 1 },
+                                        totalProgress: {
+                                            $sum: {
+                                                $ifNull: [{ $max: "$progressUpdates.progressPercentage" }, 0]
+                                            }
+                                        }
+                                    }
+                                }
+                            ],
+
+                            // Recent projects
+                            recent: [
+                                { $sort: { updatedAt: -1 } },
+                                { $limit: 5 },
+
+                                {
+                                    $lookup: {
+                                        from: "issues",
+                                        localField: "issueId",
+                                        foreignField: "_id",
+                                        pipeline: [
+                                            {
+                                                $project: {
+                                                    title: 1,
+                                                    category: 1,
+                                                    departmentId: 1
+                                                }
+                                            }
+                                        ],
+                                        as: "issue"
+                                    }
+                                },
+
+                                {
+                                    $unwind: {
+                                        path: "$issue",
+                                        preserveNullAndEmptyArrays: true
+                                    }
+                                },
+
+                                {
+                                    $lookup: {
+                                        from: "departments",
+                                        localField: "issue.departmentId",
+                                        foreignField: "_id",
+                                        pipeline: [
+                                            {
+                                                $project: {
+                                                    _id: 0,
+                                                    name: 1
+                                                }
+                                            }
+                                        ],
+                                        as: "department"
+                                    }
+                                },
+
+                                {
+                                    $unwind: {
+                                        path: "$department",
+                                        preserveNullAndEmptyArrays: true
+                                    }
+                                },
+
+                                {
+                                    $project: {
+                                        _id: 1,
+                                        status: 1,
+                                        plannedEndDate: 1,
+
+                                        progressPercentage: {
+                                            $ifNull: [{ $max: "$progressUpdates.progressPercentage" }, 0]
+                                        },
+
+                                        issue: {
+                                            $cond: [
+                                                { $gt: ["$issue._id", null] },
+                                                { _id: "$issue._id", title: "$issue.title", category: "$issue.category" },
+                                                null
+                                            ]
+                                        },
+
+                                        department: {
+                                            $cond: [
+                                                { $gt: ["$department.name", null] },
+                                                { name: "$department.name" },
+                                                null
+                                            ]
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ],
+                as: "projectData"
+            }
+        },
+
+        // Available auctions in contractor's district
+        {
+            $lookup: {
+                from: "auctions",
+                let: { district: "$district" },
+                pipeline: [
+                    {
+                        $match: {
+                            status: { $in: ["ACTIVE", "SCHEDULED"] }
+                        }
+                    },
+
+                    {
+                        $lookup: {
+                            from: "issues",
+                            localField: "issueId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        title: 1,
+                                        category: 1,
+                                        district: 1
+                                    }
+                                }
+                            ],
+                            as: "issue"
+                        }
+                    },
+
+                    { $unwind: "$issue" },
+
+                    {
+                        $match: {
+                            $expr: {
+                                $eq: ["$issue.district", "$$district"]
+                            }
+                        }
+                    },
+
+                    // Sorting needs startsAt, but it won't be returned
+                    { $sort: { startsAt: 1 } },
+                    { $limit: 5 },
+
+                    {
+                        $project: {
+                            _id: 1,
+                            deadline: 1,
+                            status: 1,
+
+                            issue: {
+                                _id: "$issue._id",
+                                title: "$issue.title",
+                                category: "$issue.category"
+                            }
+                        }
+                    }
+                ],
+                as: "availableAuctions"
+            }
+        },
+
+        // Final contractor projection
+        {
+            $project: {
+                name: 1,
+                district: 1,
+                company: 1,
+                bidData: 1,
+                projectData: 1,
+                availableAuctions: 1
+            }
+        }
+    ]);
+
+    if (!dashboard) {
+        throw new ApiErrors(404, "Contractor not found");
+    }
+
+    // Extract statistics
+    const bidStats = dashboard.bidData?.[0]?.stats || [];
+    const projectStats = dashboard.projectData?.[0]?.stats || [];
+
+    const getCount = (stats: any[], status: string) =>
+        stats.find((item) => item._id === status)?.count || 0;
+
+    const totalBids = bidStats.reduce(
+        (sum: number, item: any) => sum + item.count,
+        0
+    );
+
+    const totalProjects = projectStats.reduce(
+        (sum: number, item: any) => sum + item.count,
+        0
+    );
+
+    const totalProgress = projectStats.reduce(
+        (sum: number, item: any) => sum + item.totalProgress,
+        0
+    );
+
+    // Bid overview
+    const bids = {
+        total: totalBids,
+        submitted: getCount(bidStats, "SUBMITTED"),
+        accepted: getCount(bidStats, "ACCEPTED"),
+        rejected: getCount(bidStats, "REJECTED"),
+        withdrawn: getCount(bidStats, "WITHDRAWN")
+    };
+
+    // Project overview
+    const projects = {
+        total: totalProjects,
+        planned: getCount(projectStats, "PLANNED"),
+        inProgress: getCount(projectStats, "IN_PROGRESS"),
+        workSubmitted: getCount(projectStats, "WORK_SUBMITTED"),
+        inspectionFailed: getCount(projectStats, "INSPECTION_FAILED"),
+        revisionRequired: getCount(projectStats, "REVISION_REQUIRED"),
+        completed: getCount(projectStats, "COMPLETED"),
+        cancelled: getCount(projectStats, "CANCELLED"),
+
+        averageProgress: totalProjects
+            ? Math.round(totalProgress / totalProjects)
+            : 0
+    };
+
+    // Final response
+    const responseData = {
+        contractor: {
+            name: dashboard.name,
+            district: dashboard.district,
+            company: dashboard.company
+        },
+
+        overview: {
+            bids,
+            projects
+        },
+
+        recentBids: dashboard.bidData?.[0]?.recent || [],
+
+        recentProjects: dashboard.projectData?.[0]?.recent || [],
+
+        availableAuctions: dashboard.availableAuctions || []
+    };
+
+    await redis.set(
+        cacheKey,
+        JSON.stringify(responseData),
+        "EX",
+        600
+    );
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            responseData,
+            "Contractor dashboard fetched successfully"
+        )
+    );
+});
