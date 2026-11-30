@@ -180,6 +180,32 @@ const dashboardEn = {
       department: "Department {name}",
     },
   },
+  staff: {
+    title: "My dashboard",
+    welcome: "Welcome back, {name}",
+    welcomeAnon: "Welcome back",
+    subtitle: "Follow the projects allocated to you.",
+    myProjects: "My projects",
+    stats: {
+      label: "Summary of your projects",
+      total: "Total projects",
+      planned: "Planned",
+      inProgress: "In progress",
+      workSubmitted: "Work submitted",
+      inspectionFailed: "Inspection failed",
+      revisionRequired: "Revision required",
+      completed: "Completed",
+      cancelled: "Cancelled",
+      average: "Average progress of your projects",
+    },
+    projects: {
+      title: "Recent projects",
+      empty: "No project has been allocated to you yet.",
+      contractor: "Contractor {name}",
+      department: "Department {name}",
+      needsAction: "Needs your action",
+    },
+  },
 };
 
 export default dashboardEn;

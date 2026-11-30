@@ -182,6 +182,32 @@ const dashboardBn: typeof dashboardEn = {
       department: "বিভাগ {name}",
     },
   },
+  staff: {
+    title: "আমার ড্যাশবোর্ড",
+    welcome: "আবার স্বাগতম, {name}",
+    welcomeAnon: "আবার স্বাগতম",
+    subtitle: "আপনাকে বরাদ্দ করা প্রকল্পগুলো অনুসরণ করুন।",
+    myProjects: "আমার প্রকল্প",
+    stats: {
+      label: "আপনার প্রকল্পের সারাংশ",
+      total: "মোট প্রকল্প",
+      planned: "পরিকল্পিত",
+      inProgress: "চলমান",
+      workSubmitted: "কাজ জমা হয়েছে",
+      inspectionFailed: "পরিদর্শনে অনুত্তীর্ণ",
+      revisionRequired: "সংশোধন প্রয়োজন",
+      completed: "সম্পন্ন",
+      cancelled: "বাতিল",
+      average: "আপনার প্রকল্পগুলোর গড় অগ্রগতি",
+    },
+    projects: {
+      title: "সাম্প্রতিক প্রকল্প",
+      empty: "আপনাকে এখনও কোনো প্রকল্প বরাদ্দ করা হয়নি।",
+      contractor: "ঠিকাদার {name}",
+      department: "বিভাগ {name}",
+      needsAction: "আপনার পদক্ষেপ দরকার",
+    },
+  },
 };
 
 export default dashboardBn;

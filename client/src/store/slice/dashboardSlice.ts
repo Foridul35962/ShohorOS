@@ -1,4 +1,12 @@
-import { CitizenDashboardData, CityAdminDashboardData, ContractorDashboardResponse, DepartmentOfficerDashboardData, ModeratorDashboardData } from "@/types/dashboardTypes";
+import {
+    CitizenDashboardData,
+    CityAdminDashboardData,
+    ContractorDashboardResponse,
+    DepartmentOfficerDashboardData,
+    InspectorDashboardResponse,
+    ModeratorDashboardData,
+    StaffDashboardResponse
+} from "@/types/dashboardTypes";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
 
@@ -79,12 +87,44 @@ export const contractorDashboard = createAsyncThunk(
     }
 )
 
+export const staffDashboard = createAsyncThunk(
+    "dashboard/staff",
+    async (_: null, { rejectWithValue }) => {
+        try {
+            const res = await axios.get(`${SERVER_URL}/staff`, {
+                withCredentials: true
+            })
+            return res.data
+        } catch (error) {
+            const err = error as AxiosError<any>
+            return rejectWithValue(err?.response?.data || "Something went wrong")
+        }
+    }
+)
+
+export const inspectorDashboard = createAsyncThunk(
+    "dashboard/inspector",
+    async (_: null, { rejectWithValue }) => {
+        try {
+            const res = await axios.get(`${SERVER_URL}/inspector`, {
+                withCredentials: true
+            })
+            return res.data
+        } catch (error) {
+            const err = error as AxiosError<any>
+            return rejectWithValue(err?.response?.data || "Something went wrong")
+        }
+    }
+)
+
 export interface initialStateTypes {
     citizen: CitizenDashboardData | null
     moderator: ModeratorDashboardData | null
     officer: DepartmentOfficerDashboardData | null
     admin: CityAdminDashboardData | null
     contractor: ContractorDashboardResponse | null
+    staff: StaffDashboardResponse | null
+    inspector: InspectorDashboardResponse | null
 }
 
 const initialState: initialStateTypes = {
@@ -92,7 +132,9 @@ const initialState: initialStateTypes = {
     moderator: null,
     officer: null,
     admin: null,
-    contractor: null
+    contractor: null,
+    staff: null,
+    inspector: null,
 }
 
 const dashboardSlice = createSlice({
@@ -119,6 +161,14 @@ const dashboardSlice = createSlice({
         builder
             .addCase(contractorDashboard.fulfilled, (state, action) => {
                 state.contractor = action.payload.data
+            })
+        builder
+            .addCase(staffDashboard.fulfilled, (state, action) => {
+                state.staff = action.payload.data
+            })
+        builder
+            .addCase(inspectorDashboard.fulfilled, (state, action) => {
+                state.inspector = action.payload.data
             })
     },
 })
