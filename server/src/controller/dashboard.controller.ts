@@ -9,6 +9,7 @@ import RequestCompany from "../models/RequestCompany.model.js";
 import Users from "../models/Users.model.js";
 import Departments from "../models/Department.model.js";
 import Projects from "../models/Project.model.js";
+import Inspections from "../models/Inspection.model.js";
 
 export const citizenDashboard = AsyncHandler(async (req, res) => {
     const userId = req.user?._id;
@@ -1864,6 +1865,802 @@ export const contractorDashboard = AsyncHandler(async (req, res) => {
             200,
             responseData,
             "Contractor dashboard fetched successfully"
+        )
+    );
+});
+
+export const staffDashboard = AsyncHandler(async (req, res) => {
+    const userId = req.user?._id;
+
+    if (!userId) {
+        throw new ApiErrors(401, "Unauthorized access");
+    }
+
+    const redisKey = `dashboard:staff:${userId}`
+    const redisDashboard = await redis.get(redisKey)
+    if (redisDashboard) {
+        const responseData = JSON.parse(redisDashboard)
+        return res
+            .status(200)
+            .json(
+                new ApiResponse(
+                    200,
+                    responseData,
+                    "Staff dashboard fetched successfully"
+                )
+            );
+    }
+
+    const [dashboardResult] = await Projects.aggregate([
+        {
+            $match: {
+                projectStaffId: new mongoose.Types.ObjectId(userId)
+            },
+        },
+        {
+            // Get the latest progress percentage
+            $addFields: {
+                progressPercentage: {
+                    $ifNull: [
+                        {
+                            $arrayElemAt: [
+                                "$progressUpdates.progressPercentage",
+                                -1,
+                            ],
+                        },
+                        0,
+                    ],
+                },
+            },
+        },
+        {
+            $facet: {
+                // Project statistics
+                stats: [
+                    {
+                        $group: {
+                            _id: null,
+
+                            total: { $sum: 1 },
+
+                            planned: {
+                                $sum: {
+                                    $cond: [
+                                        { $eq: ["$status", "PLANNED"] },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            inProgress: {
+                                $sum: {
+                                    $cond: [
+                                        { $eq: ["$status", "IN_PROGRESS"] },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            workSubmitted: {
+                                $sum: {
+                                    $cond: [
+                                        { $eq: ["$status", "WORK_SUBMITTED"] },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            inspectionFailed: {
+                                $sum: {
+                                    $cond: [
+                                        { $eq: ["$status", "INSPECTION_FAILED"] },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            revisionRequired: {
+                                $sum: {
+                                    $cond: [
+                                        { $eq: ["$status", "REVISION_REQUIRED"] },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            completed: {
+                                $sum: {
+                                    $cond: [
+                                        { $eq: ["$status", "COMPLETED"] },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            cancelled: {
+                                $sum: {
+                                    $cond: [
+                                        { $eq: ["$status", "CANCELLED"] },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            averageProgress: {
+                                $avg: "$progressPercentage",
+                            },
+                        },
+                    },
+                    {
+                        $project: {
+                            _id: 0,
+                            total: 1,
+                            planned: 1,
+                            inProgress: 1,
+                            workSubmitted: 1,
+                            inspectionFailed: 1,
+                            revisionRequired: 1,
+                            completed: 1,
+                            cancelled: 1,
+                            averageProgress: {
+                                $round: [
+                                    { $ifNull: ["$averageProgress", 0] },
+                                    2,
+                                ],
+                            },
+                        },
+                    },
+                ],
+
+                // Recently allocated projects
+                recentProjects: [
+                    {
+                        $sort: {
+                            updatedAt: -1,
+                        },
+                    },
+                    {
+                        $limit: 5,
+                    },
+
+                    // Issue details
+                    {
+                        $lookup: {
+                            from: "issues",
+                            localField: "issueId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        title: 1,
+                                        category: 1,
+                                        priority: 1,
+                                        status: 1,
+                                        departmentId: 1,
+                                    },
+                                },
+                            ],
+                            as: "issue",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$issue",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+
+                    // Department details
+                    {
+                        $lookup: {
+                            from: "departments",
+                            localField: "issue.departmentId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        name: 1,
+                                        code: 1,
+                                    },
+                                },
+                            ],
+                            as: "department",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$department",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+
+                    // Contractor details
+                    {
+                        $lookup: {
+                            from: "users",
+                            localField: "contractorId",
+                            foreignField: "_id",
+                            pipeline: [
+                                {
+                                    $project: {
+                                        name: 1,
+                                    },
+                                },
+                            ],
+                            as: "contractor",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$contractor",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+
+                    {
+                        $project: {
+                            _id: 1,
+                            status: 1,
+                            plannedStartDate: 1,
+                            plannedEndDate: 1,
+                            plannedDurationDays: 1,
+                            progressPercentage: 1,
+                            updatedAt: 1,
+
+                            issue: {
+                                _id: "$issue._id",
+                                title: "$issue.title",
+                                category: "$issue.category",
+                                priority: "$issue.priority",
+                                status: "$issue.status",
+                            },
+
+                            department: {
+                                name: "$department.name",
+                                code: "$department.code",
+                            },
+
+                            contractor: {
+                                name: "$contractor.name",
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    ]);
+
+    const stats = dashboardResult?.stats?.[0] ?? {
+        total: 0,
+        planned: 0,
+        inProgress: 0,
+        workSubmitted: 0,
+        inspectionFailed: 0,
+        revisionRequired: 0,
+        completed: 0,
+        cancelled: 0,
+        averageProgress: 0,
+    };
+
+    const responseData = {
+        overview: stats,
+        recentProjects: dashboardResult?.recentProjects ?? [],
+    };
+
+    await redis.set(redisKey,
+        JSON.stringify(responseData),
+        "EX", 600
+    )
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                responseData,
+                "Staff dashboard fetched successfully"
+            )
+        );
+});
+
+export const inspectorDashboard = AsyncHandler(async (req, res) => {
+    const userId = req.user?._id;
+
+    if (!userId) {
+        throw new ApiErrors(401, "Unauthorized access");
+    }
+
+    const redisKey = `dashboard:inspector:${userId}`;
+
+    const redisDashboard = await redis.get(redisKey);
+
+    if (redisDashboard) {
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                JSON.parse(redisDashboard),
+                "Inspector dashboard fetched successfully"
+            )
+        );
+    }
+
+    const [dashboard] = await Inspections.aggregate([
+        // Only this inspector's allocated inspections
+        {
+            $match: {
+                inspectorId: userId,
+            },
+        },
+
+        // Latest inspection first for each project
+        {
+            $sort: {
+                createdAt: -1,
+                _id: -1,
+            },
+        },
+
+        // Group multiple inspections of the same project
+        {
+            $group: {
+                _id: "$projectId",
+
+                latestInspection: {
+                    $first: "$$ROOT",
+                },
+
+                totalInspections: {
+                    $sum: 1,
+                },
+            },
+        },
+
+        // Get project details
+        {
+            $lookup: {
+                from: "projects",
+                localField: "_id",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            issueId: 1,
+                            contractorId: 1,
+                            companyId: 1,
+                            projectStaffId: 1,
+                            status: 1,
+                            plannedStartDate: 1,
+                            plannedEndDate: 1,
+                            progressUpdates: 1,
+                            updatedAt: 1,
+                        },
+                    },
+                ],
+                as: "project",
+            },
+        },
+
+        // Ignore deleted/missing projects
+        {
+            $unwind: "$project",
+        },
+
+        // Latest project progress
+        {
+            $addFields: {
+                progressPercentage: {
+                    $ifNull: [
+                        {
+                            $arrayElemAt: [
+                                "$project.progressUpdates.progressPercentage",
+                                -1,
+                            ],
+                        },
+                        0,
+                    ],
+                },
+            },
+        },
+
+        // Issue details
+        {
+            $lookup: {
+                from: "issues",
+                localField: "project.issueId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            title: 1,
+                            category: 1,
+                            priority: 1,
+                            status: 1,
+                            departmentId: 1,
+                            address: 1,
+                        },
+                    },
+                ],
+                as: "issue",
+            },
+        },
+        {
+            $unwind: {
+                path: "$issue",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+
+        // Department details
+        {
+            $lookup: {
+                from: "departments",
+                localField: "issue.departmentId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            name: 1,
+                            code: 1,
+                        },
+                    },
+                ],
+                as: "department",
+            },
+        },
+        {
+            $unwind: {
+                path: "$department",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+
+        // Contractor details
+        {
+            $lookup: {
+                from: "users",
+                localField: "project.contractorId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            name: 1,
+                        },
+                    },
+                ],
+                as: "contractor",
+            },
+        },
+        {
+            $unwind: {
+                path: "$contractor",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+
+        // Company details
+        {
+            $lookup: {
+                from: "companies",
+                localField: "project.companyId",
+                foreignField: "_id",
+                pipeline: [
+                    {
+                        $project: {
+                            companyName: 1,
+                            "image.url": 1,
+                        },
+                    },
+                ],
+                as: "company",
+            },
+        },
+        {
+            $unwind: {
+                path: "$company",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+
+        {
+            $facet: {
+                // Dashboard statistics
+                stats: [
+                    {
+                        $group: {
+                            _id: null,
+
+                            totalAllocatedProjects: {
+                                $sum: 1,
+                            },
+
+                            totalInspectionRecords: {
+                                $sum: "$totalInspections",
+                            },
+
+                            pendingReviews: {
+                                $sum: {
+                                    $cond: [
+                                        {
+                                            $eq: [
+                                                "$latestInspection.result",
+                                                null,
+                                            ],
+                                        },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            reviewedProjects: {
+                                $sum: {
+                                    $cond: [
+                                        {
+                                            $ne: [
+                                                "$latestInspection.result",
+                                                null,
+                                            ],
+                                        },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            passed: {
+                                $sum: {
+                                    $cond: [
+                                        {
+                                            $eq: [
+                                                "$latestInspection.result",
+                                                "PASSED",
+                                            ],
+                                        },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            needsReinspection: {
+                                $sum: {
+                                    $cond: [
+                                        {
+                                            $eq: [
+                                                "$latestInspection.result",
+                                                "NEEDS_REINSPECTION",
+                                            ],
+                                        },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            planned: {
+                                $sum: {
+                                    $cond: [
+                                        {
+                                            $eq: [
+                                                "$project.status",
+                                                "PLANNED",
+                                            ],
+                                        },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            inProgress: {
+                                $sum: {
+                                    $cond: [
+                                        {
+                                            $eq: [
+                                                "$project.status",
+                                                "IN_PROGRESS",
+                                            ],
+                                        },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            workSubmitted: {
+                                $sum: {
+                                    $cond: [
+                                        {
+                                            $eq: [
+                                                "$project.status",
+                                                "WORK_SUBMITTED",
+                                            ],
+                                        },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            revisionRequired: {
+                                $sum: {
+                                    $cond: [
+                                        {
+                                            $eq: [
+                                                "$project.status",
+                                                "REVISION_REQUIRED",
+                                            ],
+                                        },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+
+                            completed: {
+                                $sum: {
+                                    $cond: [
+                                        {
+                                            $eq: [
+                                                "$project.status",
+                                                "COMPLETED",
+                                            ],
+                                        },
+                                        1,
+                                        0,
+                                    ],
+                                },
+                            },
+                        },
+                    },
+                    {
+                        $project: {
+                            _id: 0,
+                            totalAllocatedProjects: 1,
+                            totalInspectionRecords: 1,
+                            pendingReviews: 1,
+                            reviewedProjects: 1,
+                            passed: 1,
+                            needsReinspection: 1,
+                            planned: 1,
+                            inProgress: 1,
+                            workSubmitted: 1,
+                            revisionRequired: 1,
+                            completed: 1,
+                        },
+                    },
+                ],
+
+                // All recent allocated projects
+                recentProjects: [
+                    {
+                        $sort: {
+                            "project.updatedAt": -1,
+                        },
+                    },
+                    {
+                        $limit: 10,
+                    },
+                    {
+                        $project: {
+                            _id: "$project._id",
+                            status: "$project.status",
+                            plannedStartDate: "$project.plannedStartDate",
+                            plannedEndDate: "$project.plannedEndDate",
+                            progressPercentage: 1,
+                            totalInspections: 1,
+
+                            latestInspection: {
+                                result: "$latestInspection.result",
+                                createdAt: "$latestInspection.createdAt",
+                            },
+
+                            issue: {
+                                _id: "$issue._id",
+                                title: "$issue.title",
+                                category: "$issue.category",
+                                priority: "$issue.priority",
+                                status: "$issue.status",
+                                address: "$issue.address",
+                            },
+
+                            department: {
+                                name: "$department.name",
+                                code: "$department.code",
+                            },
+
+                            contractor: {
+                                name: "$contractor.name",
+                            },
+
+                            company: {
+                                companyName: "$company.companyName",
+                                image: "$company.image",
+                            },
+                        },
+                    },
+                ],
+
+                // Projects that have already been reviewed
+                recentReviews: [
+                    {
+                        $match: {
+                            "latestInspection.result": {
+                                $ne: null,
+                            },
+                        },
+                    },
+                    {
+                        $sort: {
+                            "latestInspection.createdAt": -1,
+                        },
+                    },
+                    {
+                        $limit: 5,
+                    },
+                    {
+                        $project: {
+                            _id: "$project._id",
+                            projectStatus: "$project.status",
+
+                            result: "$latestInspection.result",
+                            reviewedAt: "$latestInspection.createdAt",
+
+                            issue: {
+                                _id: "$issue._id",
+                                title: "$issue.title",
+                                category: "$issue.category",
+                            },
+
+                            contractor: {
+                                name: "$contractor.name",
+                            },
+                        },
+                    },
+                ],
+            },
+        },
+    ]);
+
+    const overview = dashboard?.stats?.[0] ?? {
+        totalAllocatedProjects: 0,
+        totalInspectionRecords: 0,
+        pendingReviews: 0,
+        reviewedProjects: 0,
+        passed: 0,
+        needsReinspection: 0,
+        planned: 0,
+        inProgress: 0,
+        workSubmitted: 0,
+        revisionRequired: 0,
+        completed: 0,
+    };
+
+    const responseData = {
+        overview,
+        recentProjects: dashboard?.recentProjects ?? [],
+        recentReviews: dashboard?.recentReviews ?? [],
+    };
+
+    await redis.set(
+        redisKey,
+        JSON.stringify(responseData),
+        "EX",
+        600
+    );
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            responseData,
+            "Inspector dashboard fetched successfully"
         )
     );
 });
