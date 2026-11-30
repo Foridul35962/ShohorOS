@@ -479,3 +479,117 @@ export interface ContractorDashboardResponse {
         };
     }[];
 }
+
+export interface StaffDashboardResponse {
+    overview: {
+        total: number;
+        planned: number;
+        inProgress: number;
+        workSubmitted: number;
+        inspectionFailed: number;
+        revisionRequired: number;
+        completed: number;
+        cancelled: number;
+        averageProgress: number;
+    };
+
+    recentProjects: {
+        _id: string;
+        status: string;
+        plannedStartDate: string;
+        plannedEndDate: string;
+        plannedDurationDays: number;
+        progressPercentage: number;
+        updatedAt: string;
+
+        issue: {
+            _id: string;
+            title: string;
+            category: string;
+            priority: string;
+            status: string;
+        } | null;
+
+        department: {
+            name: string;
+            code: string;
+        } | null;
+
+        contractor: {
+            name: string;
+        } | null;
+    }[];
+}
+
+export interface InspectorDashboardResponse {
+    overview: {
+        totalAllocatedProjects: number;
+        totalInspectionRecords: number;
+        pendingReviews: number;
+        reviewedProjects: number;
+        passed: number;
+        needsReinspection: number;
+
+        planned: number;
+        inProgress: number;
+        workSubmitted: number;
+        revisionRequired: number;
+        completed: number;
+    };
+
+    recentProjects: {
+        _id: string;
+        status: string;
+        plannedStartDate: string;
+        plannedEndDate: string;
+        progressPercentage: number;
+        totalInspections: number;
+
+        latestInspection: {
+            result: string | null;
+            createdAt: string;
+        };
+
+        issue: {
+            _id: string;
+            title: string;
+            category: string;
+            priority: string;
+            status: string;
+            address: string;
+        } | null;
+
+        department: {
+            name: string;
+            code: string;
+        } | null;
+
+        contractor: {
+            name: string;
+        } | null;
+
+        company: {
+            companyName: string;
+            image?: {
+                url?: string;
+            };
+        } | null;
+    }[];
+
+    recentReviews: {
+        _id: string;
+        projectStatus: string;
+        result: string;
+        reviewedAt: string;
+
+        issue: {
+            _id: string;
+            title: string;
+            category: string;
+        } | null;
+
+        contractor: {
+            name: string;
+        } | null;
+    }[];
+}
