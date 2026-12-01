@@ -2195,13 +2195,14 @@ export const inspectorDashboard = AsyncHandler(async (req, res) => {
         // Only this inspector's allocated inspections
         {
             $match: {
-                inspectorId: userId,
+                inspectorId: new mongoose.Types.ObjectId(userId),
             },
         },
 
         // Latest inspection first for each project
         {
             $sort: {
+                visitDate: -1,
                 createdAt: -1,
                 _id: -1,
             },
@@ -2213,13 +2214,16 @@ export const inspectorDashboard = AsyncHandler(async (req, res) => {
                 _id: "$projectId",
 
                 latestInspection: {
-                    $first: "$$ROOT",
+                    $first: "$$ROOT"
+                },
+                inspections: {
+                    $push: "$$ROOT"
                 },
 
                 totalInspections: {
-                    $sum: 1,
-                },
-            },
+                    $sum: 1
+                }
+            }
         },
 
         // Get project details
@@ -2591,39 +2595,46 @@ export const inspectorDashboard = AsyncHandler(async (req, res) => {
                 // Projects that have already been reviewed
                 recentReviews: [
                     {
+                        $unwind: "$inspections"
+                    },
+                    {
                         $match: {
-                            "latestInspection.result": {
-                                $ne: null,
-                            },
-                        },
+                            "inspections.result": {
+                                $ne: null
+                            }
+                        }
                     },
                     {
                         $sort: {
-                            "latestInspection.createdAt": -1,
-                        },
+                            "inspections.createdAt": -1
+                        }
                     },
                     {
-                        $limit: 5,
+                        $limit: 10
                     },
                     {
                         $project: {
                             _id: "$project._id",
                             projectStatus: "$project.status",
 
-                            result: "$latestInspection.result",
-                            reviewedAt: "$latestInspection.createdAt",
+                            // Individual inspection result
+                            result: "$inspections.result",
+                            reviewedAt: "$inspections.createdAt",
+                            correctionNote: "$inspections.correctionNote",
+                            findings: "$inspections.findings",
+                            reinspectionRequired: "$inspections.reinspectionRequired",
 
                             issue: {
                                 _id: "$issue._id",
                                 title: "$issue.title",
-                                category: "$issue.category",
+                                category: "$issue.category"
                             },
 
                             contractor: {
-                                name: "$contractor.name",
-                            },
-                        },
-                    },
+                                name: "$contractor.name"
+                            }
+                        }
+                    }
                 ],
             },
         },

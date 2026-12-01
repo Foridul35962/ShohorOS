@@ -208,6 +208,48 @@ const dashboardBn: typeof dashboardEn = {
       needsAction: "আপনার পদক্ষেপ দরকার",
     },
   },
+  inspector: {
+    title: "পরিদর্শক ড্যাশবোর্ড",
+    welcome: "আবার স্বাগতম, {name}",
+    welcomeAnon: "আবার স্বাগতম",
+    subtitle: "পরিদর্শনের জন্য আপনাকে বরাদ্দ করা প্রকল্পগুলো অনুসরণ করুন।",
+    myInspections: "আমার পরিদর্শন",
+    stats: {
+      label: "আপনার পরিদর্শনের সারাংশ",
+      allocated: "বরাদ্দ করা প্রকল্প",
+      records: "পরিদর্শনের রেকর্ড",
+      pending: "প্রতিবেদন বাকি",
+      reviewed: "পর্যালোচনা হওয়া প্রকল্প",
+      passed: "উত্তীর্ণ",
+      needsReinspection: "পুনঃপরিদর্শন প্রয়োজন",
+      reviewedOf: "{total}টি প্রকল্পের মধ্যে {reviewed}টি পর্যালোচনা হয়েছে",
+    },
+    projectStats: {
+      label: "অবস্থা অনুযায়ী আপনার প্রকল্প",
+      planned: "পরিকল্পিত",
+      inProgress: "চলমান",
+      workSubmitted: "কাজ জমা হয়েছে",
+      revisionRequired: "সংশোধন প্রয়োজন",
+      completed: "সম্পন্ন",
+    },
+    projects: {
+      title: "সাম্প্রতিক প্রকল্প",
+      empty: "আপনাকে এখনও কোনো প্রকল্প বরাদ্দ করা হয়নি।",
+      reportPending: "প্রতিবেদন বাকি",
+      contractor: "ঠিকাদার {name}",
+      department: "বিভাগ {name}",
+      company: "প্রতিষ্ঠান {name}",
+      inspections: "{count}টি পরিদর্শন",
+      allocatedOn: "বরাদ্দ হয়েছে {date}",
+    },
+    reviews: {
+      title: "সাম্প্রতিক পর্যালোচনা",
+      empty: "আপনি এখনও কোনো প্রতিবেদন জমা দেননি।",
+      reviewedOn: "পর্যালোচনা {date}",
+      contractor: "ঠিকাদার {name}",
+      project: "প্রকল্প: {status}",
+    },
+  },
 };
 
 export default dashboardBn;
