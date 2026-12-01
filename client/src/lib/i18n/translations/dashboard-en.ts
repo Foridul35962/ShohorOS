@@ -206,6 +206,48 @@ const dashboardEn = {
       needsAction: "Needs your action",
     },
   },
+  inspector: {
+    title: "Inspector dashboard",
+    welcome: "Welcome back, {name}",
+    welcomeAnon: "Welcome back",
+    subtitle: "Track the projects allocated to you for inspection.",
+    myInspections: "My inspections",
+    stats: {
+      label: "Summary of your inspections",
+      allocated: "Allocated projects",
+      records: "Inspection records",
+      pending: "Reports pending",
+      reviewed: "Projects reviewed",
+      passed: "Passed",
+      needsReinspection: "Needs re-inspection",
+      reviewedOf: "{reviewed} of {total} projects reviewed",
+    },
+    projectStats: {
+      label: "Your projects by status",
+      planned: "Planned",
+      inProgress: "In progress",
+      workSubmitted: "Work submitted",
+      revisionRequired: "Revision required",
+      completed: "Completed",
+    },
+    projects: {
+      title: "Recent projects",
+      empty: "No project has been allocated to you yet.",
+      reportPending: "Report pending",
+      contractor: "Contractor {name}",
+      department: "Department {name}",
+      company: "Company {name}",
+      inspections: "{count} inspections",
+      allocatedOn: "Allocated {date}",
+    },
+    reviews: {
+      title: "Recent reviews",
+      empty: "You have not submitted any report yet.",
+      reviewedOn: "Reviewed {date}",
+      contractor: "Contractor {name}",
+      project: "Project: {status}",
+    },
+  },
 };
 
 export default dashboardEn;
