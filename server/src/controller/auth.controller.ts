@@ -19,6 +19,8 @@ import crypto from "crypto"
 import jwt from "jsonwebtoken";
 import Company from "../models/Company.model.js";
 import RequestCompany from "../models/RequestCompany.model.js";
+import cloudinary from "../config/cloudinary.js";
+import uploadToCloudinary from "../utils/uploadToCloudinary.js";
 
 export const registrationCitizen = [
     check("name")
@@ -770,3 +772,106 @@ export const resendOtp = AsyncHandler(async (req, res) => {
             new ApiResponse(200, {}, 'otp send successfully')
         )
 })
+
+export const changeProfilePic = AsyncHandler(async (req, res) => {
+    const userId = req.user?._id;
+
+    if (!userId) {
+        throw new ApiErrors(401, "User is unauthorized");
+    }
+
+    const files = req.files;
+
+    const file = Array.isArray(files)
+        ? files[0]
+        : files
+            ? Object.values(files)[0]?.[0]
+            : undefined;
+
+    if (!file) {
+        throw new ApiErrors(400, "Image is required");
+    }
+
+    if (!file.mimetype?.startsWith("image/")) {
+        throw new ApiErrors(400, "Only image files are allowed");
+    }
+
+    const user = await Users.findById(userId)
+        .select("profilePic");
+
+    if (!user) {
+        throw new ApiErrors(404, "User not found");
+    }
+
+    let uploadedImage: {
+        secure_url: string;
+        public_id: string;
+    };
+
+    // 1. Upload new image first
+    try {
+        const uploaded = await uploadToCloudinary(
+            file.buffer,
+            "ShohorOS"
+        ) as {
+            secure_url?: string;
+            public_id?: string;
+        };
+
+        if (!uploaded?.secure_url || !uploaded?.public_id) {
+            throw new Error("Invalid Cloudinary response");
+        }
+
+        uploadedImage = {
+            secure_url: uploaded.secure_url,
+            public_id: uploaded.public_id
+        };
+
+    } catch (error) {
+        throw new ApiErrors(500, "Image upload failed");
+    }
+
+    const oldPublicId = user.profilePic?.publicId;
+
+    // 2. Update database
+    try {
+        user.profilePic = {
+            url: uploadedImage.secure_url,
+            publicId: uploadedImage.public_id
+        };
+
+        await user.save();
+
+    } catch (error) {
+
+        // Rollback new uploaded image
+        try {
+            await cloudinary.uploader.destroy(
+                uploadedImage.public_id
+            );
+        } catch (cleanupError) {
+            console.error("New image cleanup failed:", cleanupError);
+        }
+
+        throw new ApiErrors(500, "Profile picture update failed");
+    }
+
+    // 3. Delete old image after successful database update
+    if (oldPublicId) {
+        try {
+            await cloudinary.uploader.destroy(oldPublicId);
+        } catch (error) {
+            console.error("Old profile picture deletion failed:", error);
+        }
+    }
+
+    return res
+        .status(200)
+        .json(
+            new ApiResponse(
+                200,
+                { url: uploadedImage.secure_url },
+                "Profile picture changed successfully"
+            )
+        );
+});
