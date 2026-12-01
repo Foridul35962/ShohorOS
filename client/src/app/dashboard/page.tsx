@@ -10,6 +10,7 @@ import ModeratorDashboardView from "@/components/dashboard/ModeratorDashboardVie
 import OfficerDashboardView from "@/components/dashboard/OfficerDashboardView"
 import ContractorDashboardView from "@/components/dashboard/ContractorDashboardView"
 import StaffDashboardView from "@/components/dashboard/StaffDashboardView"
+import InspectorDashboardView from "@/components/dashboard/InspectorDashboardView"
 
 export default function DashboardPage() {
   const { user } = useSelector((state: RootState) => state.auth)
@@ -28,6 +29,8 @@ export default function DashboardPage() {
       return <ContractorDashboardView />
     case "project-staff":
       return <StaffDashboardView />
+    case "inspector":
+      return <InspectorDashboardView />
     default:
       return <DashboardLocked />
   }

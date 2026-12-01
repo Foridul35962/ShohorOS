@@ -14,4 +14,6 @@ export const DASH_ROUTES = {
   contractorProject: (id: string) => `/contractor/project/${encodeURIComponent(id)}`,
   staffProjects: "/staff/project",
   staffProject: (id: string) => `/staff/project/${encodeURIComponent(id)}`,
+  inspectorProjects: "/inspector/project",
+  inspectorProject: (id: string) => `/inspector/project/${encodeURIComponent(id)}`,
 } as const
