@@ -33,6 +33,13 @@ html[lang="bn"] .font-display { line-height: 1.35; }
 .aurora { background: radial-gradient(40% 50% at 15% 20%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%), radial-gradient(35% 45% at 90% 10%, color-mix(in oklab, var(--ok) 16%, transparent), transparent 70%); }
 .text-shine { background: linear-gradient(100deg, var(--ink) 20%, var(--accent) 60%, var(--ink) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
+@media (min-width: 1024px) {
+  .sidebar-shell main,
+  .sidebar-shell footer { padding-left: 16rem; }
+  /* grid-bg er mask 50% e centered; content er sathe centered rakhte content area te sheemito kori (AuthShell, add-members) */
+  .sidebar-shell main > .grid-bg { left: 16rem; }
+}
+
 .pulse { animation: pulse 2.4s ease-out infinite; transform-origin: center; transform-box: fill-box; }
 @keyframes pulse { 0% { transform: scale(1); opacity: .5; } 100% { transform: scale(3.2); opacity: 0; } }
 .marquee { animation: marquee 38s linear infinite; }
