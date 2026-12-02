@@ -56,6 +56,7 @@ const sidebarBn: typeof sidebarEn = {
     officerCreateIssue: "সমস্যা তৈরি করুন",
     staffProjects: "প্রকল্প",
     citizenIssues: "সমস্যা",
+    citizenMyIssues : "আমার অভিযোগসমূহ",
     citizenCreateIssue: "সমস্যা জানান",
   },
 };

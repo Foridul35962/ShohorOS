@@ -85,6 +85,7 @@ export const SIDEBAR_ITEMS: Record<SidebarRole, SidebarItem[]> = {
     citizen: [
         DASH,
         { key: "citizenIssues", href: "/issues", icon: ClipboardList },
+        { key: "citizenMyIssues", href: "/issues?page=1&myIssue=true", icon: ClipboardCheck },
         { key: "citizenCreateIssue", href: "/issues/create", icon: PlusCircle },
     ],
 };

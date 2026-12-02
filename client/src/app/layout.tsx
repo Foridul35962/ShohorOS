@@ -5,6 +5,7 @@ import "./globals.css";
 import { DEFAULT_LOCALE, LOCALE_COOKIE_NAME, isValidLocale, translations } from "@/lib/i18n";
 import { I18nProvider } from "@/lib/i18n/provider";
 import { ThemeProvider, themeInitScript } from "@/components/theme/ThemeProvider";
+import { SidebarLayout } from "@/components/sidebar/SidebarLayout";
 import AppProvider from "@/providers/AppProvider";
 import { ScrollToTop } from "@/providers/ScrollToTop";
 
@@ -34,7 +35,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <ThemeProvider>
             <AppProvider>
               <ScrollToTop />
-              {children}
+              <SidebarLayout>
+                {children}
+              </SidebarLayout>
             </AppProvider>
           </ThemeProvider>
         </I18nProvider>
