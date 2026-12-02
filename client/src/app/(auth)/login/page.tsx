@@ -25,14 +25,12 @@ export default function LoginPage() {
     const payload = clean(values);
     try {
       await dispatch(login(payload)).unwrap()
-      router.push("/")
+      router.push("/dashboard")
     } catch (error: any) {
       const msg = typeof error === "string" ? error : (error as { message?: string } | null)?.message;
       setServerError(msg || a.errors.generic);
     }
   };
-
-  console.log(errors)
 
   return (
     <AuthShell
