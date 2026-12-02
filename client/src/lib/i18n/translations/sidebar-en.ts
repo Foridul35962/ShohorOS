@@ -62,6 +62,7 @@ const sidebarEn = {
     // citizen
     citizenIssues: "Issues",
     citizenCreateIssue: "Report an issue",
+    citizenMyIssues : "My reported issues"
   },
 };
 
