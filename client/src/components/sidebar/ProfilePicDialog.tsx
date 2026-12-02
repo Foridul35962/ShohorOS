@@ -7,8 +7,8 @@ import { useI18n } from "@/lib/i18n/provider";
 import { DialogShell } from "@/components/issues/ModerationDialogs";
 import { FormAlert } from "@/components/auth/AuthShell";
 import { getErrorMessage } from "@/lib/auth-rules";
-import { changeProfilePic } from "@/store/slice/authSlice"; // TODO: tomar path thik koro
-import type { AppDispatch } from "@/store/store"; // TODO: tomar path thik koro
+import { changeProfilePic } from "@/store/slice/authSlice";
+import type { AppDispatch } from "@/store/store";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_MB = 3;
@@ -67,10 +67,10 @@ export function ProfilePicDialog({ currentUrl, onClose }: ProfilePicDialogProps)
     setBusy(true);
     setError(null);
     try {
-      const formData = new FormData(); // Content-Type set korbe na
+      const formData = new FormData();
       formData.append(FIELD, file);
       await dispatch(changeProfilePic(formData)).unwrap();
-      onClose(); // Redux user update hoye sidebar e notun pic dekhabe
+      onClose();
     } catch (err) {
       setError(getErrorMessage(err, t.auth.errors.generic));
       setBusy(false);
