@@ -153,6 +153,21 @@ export const resendOtp = createAsyncThunk(
     }
 )
 
+export const changeProfilePic = createAsyncThunk(
+    "auth/changePic",
+    async (data: FormData, { rejectWithValue }) => {
+        try {
+            const res = await axios.patch(`${SERVER_URL}/change-profile-pic`, data,
+                { withCredentials: true }
+            )
+            return res.data
+        } catch (error) {
+            const err = error as AxiosError<any>
+            return rejectWithValue(err?.response?.data || "Something went wrong")
+        }
+    }
+)
+
 interface initialStateTypes {
     authLoading: boolean
     isUserFetch: boolean
@@ -294,6 +309,16 @@ const authSlice = createSlice({
             .addCase(fetchUser.rejected, (state) => {
                 state.authLoading = false
                 state.isUserFetch = true
+            })
+
+        //change profile pic
+        builder
+            .addCase(changeProfilePic.fulfilled, (state, action) => {
+                if (!state.user) {
+                    return
+                }
+                const { url } = action.payload.data
+                state.user.profilePic.url = url
             })
     }
 })

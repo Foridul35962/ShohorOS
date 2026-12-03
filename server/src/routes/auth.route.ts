@@ -7,6 +7,7 @@ import {
     verifyOtp
 } from "../validations/authValidation.js"
 import protect from "../middlewares/protect.js"
+import upload from "../middlewares/upload.js"
 
 const authRouter = express.Router()
 
@@ -21,5 +22,6 @@ authRouter.post("/contractor-regi", requestCompanyValidation, controller.registr
 authRouter.post("/contractor-regi-veri", verifyOtp, controller.verifyConstractor)
 authRouter.get("/me", protect, controller.fetchUser)
 authRouter.post("/resend-otp", resendOtpValidation, controller.resendOtp)
+authRouter.patch("/change-profile-pic", protect, upload.array("profilePic", 1), controller.changeProfilePic)
 
 export default authRouter
