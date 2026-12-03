@@ -1,5 +1,5 @@
 import { Inspection, ProjectMonitorData } from "@/types/adminTypes";
-import { allocatedInspectorTypes, availableInspectorTypes } from "@/types/officerTypes";
+import { allocatedInspectorTypes, availableInspectorTypes, DepartmentProjectResponse } from "@/types/officerTypes";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
 
@@ -51,14 +51,46 @@ export const allocatedInspectorForProject = createAsyncThunk(
     }
 )
 
+export const getAllDepartmentProjects = createAsyncThunk(
+    "officer/all-project",
+    async (params: {
+        page: number,
+        status?: string,
+        search?: string
+    }, { rejectWithValue }) => {
+        try {
+            const res = await axios.get(`${SERVER_URL}/projects`, {
+                params,
+                withCredentials: true
+            })
+            return res.data
+        } catch (error) {
+            const err = error as AxiosError<any>
+            return rejectWithValue(err?.response?.data || "Something went wrong")
+        }
+    }
+)
+
 interface initialStateTypes {
     departmentProject: ProjectMonitorData | null
     availableInspector: availableInspectorTypes | null
+    allProject: DepartmentProjectResponse | null
 }
 
 const initialState: initialStateTypes = {
     departmentProject: null,
-    availableInspector: null
+    availableInspector: null,
+    allProject: {
+        pagination: {
+            currentPage: 0,
+            hasNextPage: false,
+            hasPrevPage: false,
+            limit: 0,
+            totalPages: 0,
+            totalProjects: 0
+        },
+        projects: []
+    }
 }
 
 const officerSlice = createSlice({
@@ -93,6 +125,10 @@ const officerSlice = createSlice({
                         },
                     } as Inspection);
                 }
+            })
+        builder
+            .addCase(getAllDepartmentProjects.fulfilled, (state, action) => {
+                state.allProject = action.payload.data
             })
     },
 })
