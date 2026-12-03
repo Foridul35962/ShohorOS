@@ -4,9 +4,8 @@ import { LOCALES, LOCALE_LABELS } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/provider";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import Link from "next/link";
-import { useDispatch, useSelector } from "react-redux";
-import { AppDispatch, RootState } from "@/store/store";
-import { logout } from "@/store/slice/authSlice";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store/store";
 import NotificationMenu from "../notification/notificationMenu";
 
 export function Header() {
@@ -14,10 +13,6 @@ export function Header() {
   const [stuck, setStuck] = useState(false);
   const [open, setOpen] = useState(false);
   const { user } = useSelector((state: RootState) => state.auth)
-  const dispatch = useDispatch<AppDispatch>()
-  const handleLogout = async () => {
-    await dispatch(logout(null)).unwrap()
-  }
 
   useEffect(() => {
     const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { threshold: 0 });
@@ -57,7 +52,7 @@ export function Header() {
                 <Link href="/registration" className="btn-primary focus-ring hidden whitespace-nowrap rounded-full px-4 py-2 text-sm sm:block">{t.nav.register}</Link>
               </> :
               <>
-                <button onClick={handleLogout} className="hidden text-sm text-(--muted) hover:text-(--ink) md:block md:px-2">logout</button>
+                <Link href="/dashboard" className="btn-primary focus-ring hidden whitespace-nowrap rounded-full px-4 py-2 text-sm md:block">{t.sidebar.links.dashboard}</Link>
               </>
             }
             {user && <NotificationMenu />}
@@ -70,9 +65,11 @@ export function Header() {
           <nav aria-label="Mobile" className="mx-auto flex max-w-7xl flex-col gap-1 px-5 pb-5 lg:hidden">
             {links.map(([h, l]) => <Link key={h} href={h} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-(--muted) hover:bg-(--surface) hover:text-(--ink)">{l}</Link>)}
             {
-              !user && <>
+              !user ? <>
                 <Link href="/login" className="rounded-xl px-3 py-3 text-(--muted) hover:bg-(--surface) hover:text-(--ink)">{t.nav.login}</Link>
                 <Link href="/registration" className="btn-primary mt-2 rounded-full px-4 py-3 text-center">{t.nav.register}</Link>
+              </> : <>
+                <Link href="/dashboard" onClick={() => setOpen(false)} className="btn-primary mt-2 rounded-full px-4 py-3 text-center">{t.sidebar.links.dashboard}</Link>
               </>
             }
           </nav>
