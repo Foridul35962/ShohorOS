@@ -131,6 +131,7 @@ const staffSlice = createSlice({
                     return
                 }
                 state.project.completionSubmission = action.payload.data
+                state.project.status = "WORK_SUBMITTED"
             })
         builder
             .addCase(resubmitProject.fulfilled, (state, action) => {

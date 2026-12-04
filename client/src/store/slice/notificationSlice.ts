@@ -1,6 +1,7 @@
 import { GetAllNotificationDataType, Notification, NotificationPagination } from "@/types/notificationTypes";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
+import { logout } from "./authSlice";
 
 const SERVER_URL = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/notification`
 
@@ -160,11 +161,8 @@ const notificationSlice = createSlice({
                 state.allNotificationData.pagination = pagination
 
                 if (action.meta.arg.page <= 1) {
-                    // FIX: page 1 replaces the list (menu + page both load page 1, so no duplicates)
                     state.allNotificationData.notifications = notifications
                 } else {
-                    // FIX: spread the array (before it was pushed as ONE nested array item)
-                    // and skip anything that is already in the list
                     const existingIds = new Set(state.allNotificationData.notifications.map((n) => n._id))
                     state.allNotificationData.notifications.push(
                         ...notifications.filter((n) => !existingIds.has(n._id))
@@ -201,6 +199,21 @@ const notificationSlice = createSlice({
         builder
             .addCase(getUnReadNotificationCount.fulfilled, (state, action) => {
                 state.unreadNotificationCount = action.payload.data
+            })
+        builder
+            .addCase(logout.fulfilled, (state) => {
+                state.allNotificationData = {
+                    pagination: {
+                        currentPage: 0,
+                        totalPages: 0,
+                        totalNotifications: 0,
+                        limit: 0,
+                        hasNextPage: false,
+                        hasPreviousPage: false,
+                    },
+                    notifications: []
+                }
+                state.unreadNotificationCount = 0
             })
     },
 })

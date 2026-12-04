@@ -12,6 +12,7 @@ import { AuctionStatus } from "@/types/contractorTypes";
 import { IssueCategory } from "@/types/issueTypes";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
+import { logout } from "./authSlice";
 
 const SERVER_URL = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/admin`
 
@@ -303,6 +304,14 @@ const adminSlice = createSlice({
         builder
             .addCase(getAllAuctions.fulfilled, (state, action) => {
                 state.allAuctions = action.payload.data
+            })
+        builder
+            .addCase(logout.fulfilled, (state) => {
+                state.auctionDetails = null
+                state.issueDetails = null
+                state.auctionBids = null
+                state.auctionDetails = null
+                state.projectMonitor = null
             })
     },
 })

@@ -2,6 +2,7 @@ import { GetAllocatedAllProjectResponse, GetAllocatedProjectDetailsResponse, set
 import { IssueCategory } from "@/types/issueTypes";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
+import { logout } from "./authSlice";
 
 const SERVER_URL = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/inspector`
 
@@ -105,6 +106,10 @@ const inspectorSlice = createSlice({
                 state.projectDetails.inspections[idx].result = result
                 state.projectDetails.inspections[idx].correctionNote = correctionNote
                 state.projectDetails.inspections[idx].reinspectionRequired = reinspectionRequired
+            })
+        builder
+            .addCase(logout.fulfilled, (state) => {
+                state.projectDetails = null
             })
     },
 })
