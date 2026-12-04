@@ -74,15 +74,6 @@ export function IssuesView({
                     </h1>
                     <p className="mt-2 max-w-xl text-(--muted)">{s.sub}</p>
                 </div>
-                {canReport ? (
-                    <Link
-                        href="/issues/create"
-                        className="btn-primary focus-ring inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-6 py-2.5 text-sm"
-                    >
-                        <Plus size={16} aria-hidden="true" />
-                        {s.report}
-                    </Link>
-                ) : null}
             </header>
 
             <IssueFilters
