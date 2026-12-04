@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useState } from "react"
-import Link from "next/link"
 import { useDispatch, useSelector } from "react-redux"
 import { MotionConfig } from "motion/react"
 import {
@@ -113,13 +112,6 @@ const InspectorDashboardView = () => {
                 {name ? d.welcome.replace("{name}", name) : d.welcomeAnon}. {d.subtitle}
               </p>
             </div>
-            <Link
-              href={DASH_ROUTES.inspectorProjects}
-              className="btn-primary focus-ring inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm"
-            >
-              <ShieldCheck size={16} aria-hidden />
-              {d.myInspections}
-            </Link>
           </div>
 
           <StatGrid label={d.stats.label} items={stats} className="lg:grid-cols-3" />
