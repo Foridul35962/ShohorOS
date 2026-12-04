@@ -24,6 +24,7 @@ const staffProjectDetailEn = {
     workDate: "Work date: {date}",
   },
   completion: { section: "Submitted work", submittedAt: "Submitted {date}" },
+  workPlan: { section: "Contractor's work plan", empty: "No work plan was provided." },
   actions: {
     title: "Your work",
     current: "Current progress",

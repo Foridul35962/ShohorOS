@@ -19,6 +19,7 @@ const staffProjectDetailBn: typeof staffProjectDetailEn = {
   },
   contractor: { section: "ঠিকাদার ও প্রতিষ্ঠান", company: "প্রতিষ্ঠান" },
   department: { section: "বিভাগ", name: "বিভাগ", code: "কোড" },
+  workPlan: { section: "ঠিকাদারের কাজের পরিকল্পনা", empty: "কোনো কাজের পরিকল্পনা দেওয়া হয়নি।" },
   progress: {
     section: "অগ্রগতির হালনাগাদ",
     empty: "এখনও কোনো অগ্রগতির হালনাগাদ নেই।",
