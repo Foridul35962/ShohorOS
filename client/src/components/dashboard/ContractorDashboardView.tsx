@@ -1,7 +1,6 @@
 "use client"
 
 import React, { useState } from "react"
-import Link from "next/link"
 import { useDispatch, useSelector } from "react-redux"
 import { MotionConfig } from "motion/react"
 import {
@@ -142,22 +141,6 @@ const ContractorDashboardView = () => {
                                     </li>
                                 </ul>
                             </div>
-                        </div>
-
-                        <div className="flex flex-wrap gap-3">
-                            <Link
-                                href={DASH_ROUTES.contractorProjects}
-                                className="btn-ghost focus-ring inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium"
-                            >
-                                {d.myProjects}
-                            </Link>
-                            <Link
-                                href={DASH_ROUTES.contractorIssues}
-                                className="btn-primary focus-ring inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm"
-                            >
-                                <Gavel size={16} aria-hidden />
-                                {d.openAuctions}
-                            </Link>
                         </div>
                     </div>
 
