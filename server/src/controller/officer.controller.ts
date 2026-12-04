@@ -13,12 +13,13 @@ import { PROJECT_STATUS } from "../constant/common.js";
 
 export const getDepartmentProject = AsyncHandler(async (req, res) => {
     const userId = req.user?._id
+    const userDistrict = req.user?.district
     const { projectId } = req.params
     if (typeof projectId !== "string" || !projectId) {
         throw new ApiErrors(400, "projectId is required")
     }
 
-    if (!userId) {
+    if (!userId || !userDistrict) {
         throw new ApiErrors(401, "user is unauthonticated")
     }
 
@@ -164,6 +165,10 @@ export const getDepartmentProject = AsyncHandler(async (req, res) => {
 
     if (!projectDetails.issue || !projectDetails.issue.departmentId) {
         throw new ApiErrors(404, "project issue is not found")
+    }
+
+    if (projectDetails.issue.district.toString() !== userDistrict.toString()) {
+        throw new ApiErrors(401, "user is not authorized for this project")
     }
 
     if (user?.departmentId?.toString() !== projectDetails.issue.departmentId.toString()) {
