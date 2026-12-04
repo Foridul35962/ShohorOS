@@ -48,6 +48,7 @@ const sidebarBn: typeof sidebarEn = {
     contractorAddStaff: "কর্মী যোগ করুন",
     contractorMyIssues: "আমার সমস্যা",
     inspectorProjects: "প্রকল্প",
+    inspectorIssues: "সব সমস্যা",
     moderatorRequestCitizen: "নাগরিকের অনুরোধ",
     moderatorRequestContractor: "ঠিকাদারের অনুরোধ",
     moderatorReviewIssues: "সমস্যা পর্যালোচনা",

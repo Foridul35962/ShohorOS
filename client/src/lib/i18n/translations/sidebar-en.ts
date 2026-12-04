@@ -49,6 +49,7 @@ const sidebarEn = {
     contractorMyIssues: "My issues",
     // inspector
     inspectorProjects: "Projects",
+    inspectorIssues: "All Issues",
     // moderator
     moderatorRequestCitizen: "Citizen requests",
     moderatorRequestContractor: "Contractor requests",
