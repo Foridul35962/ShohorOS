@@ -310,9 +310,7 @@ export const getAllocatedProjectDetails = AsyncHandler(async (req, res) => {
                             description: 1,
                             category: 1,
                             district: 1,
-
                             address: 1,
-
                             "location.coordinates": 1,
 
                             image: {
@@ -365,6 +363,90 @@ export const getAllocatedProjectDetails = AsyncHandler(async (req, res) => {
             },
         },
 
+        // Get contractor's accepted bid and work plan
+        {
+            $lookup: {
+                from: "auctions",
+                let: {
+                    issueId: "$issueId",
+                    contractorId: "$contractorId",
+                },
+                pipeline: [
+                    {
+                        $match: {
+                            $expr: {
+                                $eq: ["$issueId", "$$issueId"],
+                            },
+                        },
+                    },
+                    {
+                        $lookup: {
+                            from: "bids",
+                            let: {
+                                auctionId: "$_id",
+                                contractorId: "$$contractorId",
+                            },
+                            pipeline: [
+                                {
+                                    $match: {
+                                        $expr: {
+                                            $and: [
+                                                {
+                                                    $eq: [
+                                                        "$auctionId",
+                                                        "$$auctionId",
+                                                    ],
+                                                },
+                                                {
+                                                    $eq: [
+                                                        "$contractorId",
+                                                        "$$contractorId",
+                                                    ],
+                                                },
+                                                {
+                                                    $eq: [
+                                                        "$status",
+                                                        "ACCEPTED",
+                                                    ],
+                                                },
+                                            ],
+                                        },
+                                    },
+                                },
+                                {
+                                    $project: {
+                                        _id: 1,
+                                        workPlan: 1,
+                                    },
+                                },
+                            ],
+                            as: "contractorBid",
+                        },
+                    },
+                    {
+                        $unwind: {
+                            path: "$contractorBid",
+                            preserveNullAndEmptyArrays: true,
+                        },
+                    },
+                    {
+                        $project: {
+                            _id: 0,
+                            contractorBid: 1,
+                        },
+                    },
+                ],
+                as: "auctionBid",
+            },
+        },
+
+        {
+            $unwind: {
+                path: "$auctionBid",
+                preserveNullAndEmptyArrays: true,
+            },
+        },
+
         // Get company information
         {
             $lookup: {
@@ -390,7 +472,7 @@ export const getAllocatedProjectDetails = AsyncHandler(async (req, res) => {
             },
         },
 
-        //inspection
+        // Inspection
         {
             $lookup: {
                 from: Inspections.collection.name,
@@ -458,6 +540,11 @@ export const getAllocatedProjectDetails = AsyncHandler(async (req, res) => {
 
                 contractor: 1,
                 company: 1,
+
+                // Only added field
+                contractorBid: {
+                    $ifNull: ["$auctionBid.contractorBid", null],
+                },
 
                 plannedDurationDays: 1,
                 plannedStartDate: 1,
@@ -539,7 +626,8 @@ export const getAllocatedProjectDetails = AsyncHandler(async (req, res) => {
     await redis.set(
         cacheKey,
         JSON.stringify(project),
-        "EX", 600
+        "EX",
+        600
     );
 
     // Response
@@ -552,8 +640,7 @@ export const getAllocatedProjectDetails = AsyncHandler(async (req, res) => {
                 "Project details fetched successfully"
             )
         );
-}
-);
+});
 
 export const projectProgressUpdates = AsyncHandler(async (req, res) => {
     const userId = req.user?._id;

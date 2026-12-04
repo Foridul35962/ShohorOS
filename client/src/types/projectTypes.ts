@@ -68,6 +68,10 @@ export interface StaffProjectDetails {
         phone?: string;
     } | null;
 
+    contractorBid: {
+        workPlan: string;
+    } | null;
+
     plannedDurationDays: number;
     plannedStartDate: string | null;
     plannedEndDate: string | null;

@@ -280,6 +280,13 @@ const StaffProjectDetailView = () => {
                                 </div>
                             )}
                         </Panel>
+                        
+                        <Panel>
+                            <SectionHead icon={ClipboardList} title={p.workPlan.section} />
+                            <p className="mt-4 whitespace-pre-line wrap-break-words text-(--ink)">
+                                {data.contractorBid?.workPlan?.trim() || p.workPlan.empty}
+                            </p>
+                        </Panel>
 
                         <Panel>
                             <SectionHead icon={TrendingUp} title={p.progress.section} />
