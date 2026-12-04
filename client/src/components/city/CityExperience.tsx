@@ -11,6 +11,8 @@ import { useI18n } from "@/lib/i18n/provider"
 import { smoothstep, type Progress } from "./cityMath"
 import { useCityMode } from "./useCityMode"
 import { useIsDark } from "./useCityTheme"
+import { useSelector } from "react-redux"
+import { RootState } from "@/store/store"
 
 // Three.js is heavy: load it only in the browser
 const CityCanvas = dynamic(() => import("./CityCanvas"), { ssr: false })
@@ -48,6 +50,7 @@ const secondaryBtn =
 
 const HeroBody = () => {
     const { t } = useI18n()
+    const { user } = useSelector((state: RootState) => state.auth)
     const h = t.cityHome.hero
     return (
         <div className="max-w-2xl">
@@ -57,14 +60,14 @@ const HeroBody = () => {
             </h1>
             <p className="cn-line mt-5 max-w-xl text-lg text-(--cn-muted)">{h.sub}</p>
             <div className="cn-line mt-8 flex flex-wrap gap-3">
-                <Link
-                    href="/issues/new"
+                {(!user || ["citizen", "department-officer"].includes(user?.role)) && <Link
+                    href={user ? "/issues/create" : "/login"}
                     className={primaryBtn}
                     style={{ background: "var(--cn-orange)", color: "var(--cn-orange-ink)" }}
                 >
                     {h.primary}
                     <ArrowRight size={16} aria-hidden />
-                </Link>
+                </Link>}
                 <Link href="#how" className={secondaryBtn}>
                     {h.secondary}
                 </Link>
