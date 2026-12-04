@@ -9,15 +9,17 @@ import Issues from "../models/Issues.model.js";
 import Inspections from "../models/Inspection.model.js";
 import Notifications from "../models/Notification.model.js";
 import { NOTIFICATION_TYPES } from "../constant/notification.types.js";
+import { PROJECT_STATUS } from "../constant/common.js";
 
 export const getDepartmentProject = AsyncHandler(async (req, res) => {
     const userId = req.user?._id
+    const userDistrict = req.user?.district
     const { projectId } = req.params
     if (typeof projectId !== "string" || !projectId) {
         throw new ApiErrors(400, "projectId is required")
     }
 
-    if (!userId) {
+    if (!userId || !userDistrict) {
         throw new ApiErrors(401, "user is unauthonticated")
     }
 
@@ -163,6 +165,10 @@ export const getDepartmentProject = AsyncHandler(async (req, res) => {
 
     if (!projectDetails.issue || !projectDetails.issue.departmentId) {
         throw new ApiErrors(404, "project issue is not found")
+    }
+
+    if (projectDetails.issue.district.toString() !== userDistrict.toString()) {
+        throw new ApiErrors(401, "user is not authorized for this project")
     }
 
     if (user?.departmentId?.toString() !== projectDetails.issue.departmentId.toString()) {
@@ -457,6 +463,217 @@ export const allocateInspectorForProject = AsyncHandler(async (req, res) => {
             201,
             finalResponse,
             "Inspector allocated successfully"
+        )
+    );
+});
+
+export const getDepartmentAllProject = AsyncHandler(async (req, res) => {
+    const userId = req.user?._id;
+
+    if (!userId) {
+        throw new ApiErrors(401, "User is unauthorized");
+    }
+
+    const user = await Users.findById(userId)
+        .select("departmentId")
+        .lean();
+
+    if (!user) {
+        throw new ApiErrors(404, "User not found");
+    }
+
+    if (!user.departmentId) {
+        throw new ApiErrors(403, "Department is not assigned");
+    }
+
+    // Pagination
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = 10;
+    const skip = (page - 1) * limit;
+
+    // Filters
+    const search =
+        typeof req.query.search === "string"
+            ? req.query.search.trim()
+            : "";
+
+    const status =
+        typeof req.query.status === "string"
+            ? req.query.status
+            : "ALL";
+
+    if (
+        status !== "ALL" &&
+        !PROJECT_STATUS.includes(status as any)
+    ) {
+        throw new ApiErrors(400, "Invalid project status");
+    }
+
+    // Escape regex special characters
+    const escapedSearch = search.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+    );
+
+    const issueMatch: Record<string, any> = {
+        departmentId: user.departmentId,
+        projectId: { $ne: null }
+    };
+
+    if (escapedSearch) {
+        issueMatch.title = {
+            $regex: escapedSearch,
+            $options: "i"
+        };
+    }
+
+    const pipeline: any[] = [
+        // 1. Get only this department's issues
+        {
+            $match: issueMatch
+        },
+
+        // 2. Join corresponding project
+        {
+            $lookup: {
+                from: Projects.collection.name,
+                let: { issueId: "$_id" },
+                pipeline: [
+                    {
+                        $match: {
+                            $expr: {
+                                $eq: ["$issueId", "$$issueId"]
+                            }
+                        }
+                    },
+
+                    ...(status !== "ALL"
+                        ? [
+                            {
+                                $match: {
+                                    status: status
+                                }
+                            }
+                        ]
+                        : [])
+                ],
+                as: "project"
+            }
+        },
+
+        // 3. Remove issues without matching projects
+        {
+            $unwind: "$project"
+        },
+
+        // 4. Sort latest projects first
+        {
+            $sort: {
+                "project.createdAt": -1
+            }
+        },
+
+        // 5. Pagination and count in one aggregation
+        {
+            $facet: {
+                metadata: [
+                    {
+                        $count: "totalProjects"
+                    }
+                ],
+
+                projects: [
+                    {
+                        $skip: skip
+                    },
+                    {
+                        $limit: limit
+                    },
+
+                    // 6. Return only required fields
+                    {
+                        $project: {
+                            _id: "$project._id",
+
+                            status: "$project.status",
+
+                            plannedDurationDays:
+                                "$project.plannedDurationDays",
+
+                            plannedStartDate:
+                                "$project.plannedStartDate",
+
+                            plannedEndDate:
+                                "$project.plannedEndDate",
+
+                            completedAt:
+                                "$project.completedAt",
+
+                            createdAt: "$project.createdAt",
+                            updatedAt: "$project.updatedAt",
+
+                            // Latest progress percentage
+                            progressPercentage: {
+                                $ifNull: [
+                                    {
+                                        $arrayElemAt: [
+                                            "$project.progressUpdates.progressPercentage",
+                                            -1
+                                        ]
+                                    },
+                                    0
+                                ]
+                            },
+
+                            // Issue information
+                            issue: {
+                                _id: "$_id",
+                                title: "$title",
+                                category: "$category",
+                                address: "$address",
+                                location: "$location",
+
+                                // Only image URLs
+                                image: {
+                                    $map: {
+                                        input: {
+                                            $ifNull: ["$image", []]
+                                        },
+                                        as: "img",
+                                        in: "$$img.url"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    ];
+
+    const [result] = await Issues.aggregate(pipeline);
+
+    const totalProjects =
+        result?.metadata?.[0]?.totalProjects || 0;
+
+    const totalPages = Math.ceil(totalProjects / limit);
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            {
+                projects: result?.projects || [],
+
+                pagination: {
+                    totalProjects,
+                    currentPage: page,
+                    totalPages,
+                    limit,
+                    hasNextPage: page < totalPages,
+                    hasPrevPage: page > 1
+                }
+            },
+            "Department projects fetched successfully"
         )
     );
 });
