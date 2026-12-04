@@ -65,12 +65,13 @@ export const SIDEBAR_ITEMS: Record<SidebarRole, SidebarItem[]> = {
     inspector: [
         DASH,
         { key: "inspectorProjects", href: "/inspector/project", icon: FolderKanban },
+        { key: "inspectorIssues", href: "/issues", icon: ClipboardCheck },
     ],
     moderator: [
         DASH,
-        { key: "moderatorRequestCitizen", href: "/moderator/request/citizen", icon: UserCheck },
-        { key: "moderatorRequestContractor", href: "/moderator/request/contractor", icon: Building2 },
-        { key: "moderatorReviewIssues", href: "/issues", icon: ClipboardCheck },
+        { key: "moderatorRequestCitizen", href: "/moderator/requested/citizen", icon: UserCheck },
+        { key: "moderatorRequestContractor", href: "/moderator/requested/contractor", icon: Building2 },
+        { key: "moderatorReviewIssues", href: "/issues?status=REPORTED", icon: ClipboardCheck },
     ],
     "department-officer": [
         DASH,
