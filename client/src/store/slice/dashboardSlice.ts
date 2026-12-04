@@ -9,6 +9,7 @@ import {
 } from "@/types/dashboardTypes";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
+import { logout } from "./authSlice";
 
 const SERVER_URL = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/dashboard`
 
@@ -169,6 +170,16 @@ const dashboardSlice = createSlice({
         builder
             .addCase(inspectorDashboard.fulfilled, (state, action) => {
                 state.inspector = action.payload.data
+            })
+        builder
+            .addCase(logout.fulfilled, (state) => {
+                state.citizen = null
+                state.moderator = null
+                state.officer = null
+                state.admin = null
+                state.contractor = null
+                state.staff = null
+                state.inspector = null
             })
     },
 })

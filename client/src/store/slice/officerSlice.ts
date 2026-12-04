@@ -2,6 +2,7 @@ import { Inspection, ProjectMonitorData } from "@/types/adminTypes";
 import { allocatedInspectorTypes, availableInspectorTypes, DepartmentProjectResponse } from "@/types/officerTypes";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
+import { logout } from "./authSlice";
 
 const SERVER_URL = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/officer`
 
@@ -129,6 +130,11 @@ const officerSlice = createSlice({
         builder
             .addCase(getAllDepartmentProjects.fulfilled, (state, action) => {
                 state.allProject = action.payload.data
+            })
+        builder
+            .addCase(logout.fulfilled, (state) => {
+                state.departmentProject = null
+                state.availableInspector = null
             })
     },
 })

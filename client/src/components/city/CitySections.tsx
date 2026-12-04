@@ -268,7 +268,7 @@ export function FinalCta() {
                     <p className="mx-auto mt-5 max-w-xl text-lg text-(--cn-muted)">{c.text}</p>
                     <div className="mt-9 flex flex-wrap justify-center gap-3">
                         <Link
-                            href="/issues/new"
+                            href="/issues/create"
                             className="focus-ring inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-semibold transition-transform hover:-translate-y-0.5"
                             style={{ background: "var(--cn-orange)", color: "var(--cn-orange-ink)" }}
                         >

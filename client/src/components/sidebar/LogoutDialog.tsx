@@ -8,8 +8,8 @@ import { useI18n } from "@/lib/i18n/provider";
 import { DialogShell } from "@/components/issues/ModerationDialogs";
 import { FormAlert } from "@/components/auth/AuthShell";
 import { getErrorMessage } from "@/lib/auth-rules";
-import { logout } from "@/store/slice/authSlice"; // TODO: tomar path thik koro
-import type { AppDispatch } from "@/store/store"; // TODO: tomar path thik koro
+import { logout } from "@/store/slice/authSlice";
+import type { AppDispatch } from "@/store/store";
 
 export function LogoutDialog({ onClose }: { onClose: () => void }) {
   const { t } = useI18n();
@@ -23,7 +23,8 @@ export function LogoutDialog({ onClose }: { onClose: () => void }) {
     setServerError(null);
     try {
       await dispatch(logout(null)).unwrap();
-      router.replace("/login"); // busy true thakbe, page change hobe
+      router.replace("/login");
+      onClose();
     } catch (error) {
       setServerError(getErrorMessage(error, t.auth.errors.generic));
       setBusy(false);

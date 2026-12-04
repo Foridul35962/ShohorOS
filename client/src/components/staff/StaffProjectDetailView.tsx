@@ -68,14 +68,6 @@ const ProgressBar = ({ percent, label }: { percent: number; label: string }) => 
     </div>
 )
 
-const logFormData = (name: string, formData: FormData) =>
-    console.log(
-        name,
-        Array.from(formData.entries()).map(([key, value]) =>
-            value instanceof File ? [key, { name: value.name, size: value.size, type: value.type }] : [key, value]
-        )
-    )
-
 const StaffProjectDetailView = () => {
     const { projectId } = useParams<{ projectId: string }>()
     const { t, locale } = useI18n()
@@ -280,6 +272,13 @@ const StaffProjectDetailView = () => {
                                 </div>
                             )}
                         </Panel>
+                        
+                        <Panel>
+                            <SectionHead icon={ClipboardList} title={p.workPlan.section} />
+                            <p className="mt-4 whitespace-pre-line wrap-break-words text-(--ink)">
+                                {data.contractorBid?.workPlan?.trim() || p.workPlan.empty}
+                            </p>
+                        </Panel>
 
                         <Panel>
                             <SectionHead icon={TrendingUp} title={p.progress.section} />
@@ -287,10 +286,10 @@ const StaffProjectDetailView = () => {
                                 <p className="mt-4 text-sm text-(--muted)">{p.progress.empty}</p>
                             ) : (
                                 <ul className="mt-4 space-y-5">
-                                    {updates.map((u) => {
+                                    {updates.map((u, idx) => {
                                         const label = p.progress.value.replace("{percent}", f.nf.format(u.progressPercentage))
                                         return (
-                                            <li key={u._id} className="border-t border-(--line) pt-4 first:border-t-0 first:pt-0">
+                                            <li key={idx} className="border-t border-(--line) pt-4 first:border-t-0 first:pt-0">
                                                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                                                     <span className="font-medium text-(--ink)">{label}</span>
                                                     <span className="text-(--muted)">

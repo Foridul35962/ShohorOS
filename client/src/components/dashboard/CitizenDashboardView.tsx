@@ -218,21 +218,6 @@ const CitizenDashboardView = () => {
                 {name ? c.welcome.replace("{name}", name) : c.welcomeAnon}. {c.subtitle}
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/issues?page=1&myIssue=true"
-                className="btn-ghost focus-ring inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium"
-              >
-                {c.myIssues}
-              </Link>
-              <Link
-                href="/issues/new"
-                className="btn-primary focus-ring inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm"
-              >
-                <Plus size={16} aria-hidden />
-                {c.report}
-              </Link>
-            </div>
           </div>
 
           <section aria-label={c.stats.label}>

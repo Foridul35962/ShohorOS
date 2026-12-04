@@ -2,6 +2,7 @@ import { GetAllIssueResponse, IssueCategory, IssueStatus, IssueTypes } from "@/t
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios, { AxiosError } from "axios";
 import { acceptIssue, rejectIssue } from "./moderatorSlice";
+import { logout } from "./authSlice";
 
 const SERVER_URL = `${process.env.NEXT_PUBLIC_SERVER_URL}/api/issue`
 
@@ -125,6 +126,10 @@ const issueSlice = createSlice({
                 if (state.issue && state.issue._id === issueId) {
                     state.issue.status = "REJECTED"
                 }
+            })
+        builder
+            .addCase(logout.fulfilled, (state) => {
+                state.issue = null
             })
     },
 })

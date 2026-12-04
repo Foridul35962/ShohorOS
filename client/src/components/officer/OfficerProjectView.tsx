@@ -248,7 +248,40 @@ const OfficerProjectView = () => {
                 )}
               </Panel>
             )}
+          </div>
 
+          {/* Right: allocate (first on mobile), schedule */}
+          <div className="order-1 space-y-6 lg:order-2">
+            {canAllocate && (
+              <AllocateInspectorPanel
+                projectId={project._id}
+                onAllocated={() => {
+                  setNotice(p.allocate.success)
+                  // status may change on the backend, so reload the project quietly
+                  void dispatch(getDepartmentProject({ projectId }))
+                }}
+              />
+            )}
+
+            <Panel>
+              <SectionHead icon={CalendarClock} title={p.schedule.section} />
+              <dl className="mt-4 divide-y divide-(--line)">
+                <Row icon={CalendarClock} label={p.schedule.start}>
+                  {project.plannedStartDate ? f.dateTime(project.plannedStartDate) : notSet}
+                </Row>
+                <Row icon={CalendarCheck} label={p.schedule.end}>
+                  {project.plannedEndDate ? f.dateTime(project.plannedEndDate) : notSet}
+                </Row>
+                <Row icon={Timer} label={p.schedule.duration}>
+                  {p.durationDays.replace("{count}", f.nf.format(project.plannedDurationDays))}
+                </Row>
+                {project.completedAt && (
+                  <Row icon={Clock} label={p.schedule.completedAt}>
+                    {f.dateTime(project.completedAt)}
+                  </Row>
+                )}
+              </dl>
+            </Panel>
             <Panel>
               <SectionHead icon={ShieldCheck} title={p.inspections.section} />
               {inspections.length === 0 ? (
@@ -299,40 +332,6 @@ const OfficerProjectView = () => {
                   ))}
                 </ul>
               )}
-            </Panel>
-          </div>
-
-          {/* Right: allocate (first on mobile), schedule */}
-          <div className="order-1 space-y-6 lg:order-2">
-            {canAllocate && (
-              <AllocateInspectorPanel
-                projectId={project._id}
-                onAllocated={() => {
-                  setNotice(p.allocate.success)
-                  // status may change on the backend, so reload the project quietly
-                  void dispatch(getDepartmentProject({ projectId }))
-                }}
-              />
-            )}
-
-            <Panel>
-              <SectionHead icon={CalendarClock} title={p.schedule.section} />
-              <dl className="mt-4 divide-y divide-(--line)">
-                <Row icon={CalendarClock} label={p.schedule.start}>
-                  {project.plannedStartDate ? f.dateTime(project.plannedStartDate) : notSet}
-                </Row>
-                <Row icon={CalendarCheck} label={p.schedule.end}>
-                  {project.plannedEndDate ? f.dateTime(project.plannedEndDate) : notSet}
-                </Row>
-                <Row icon={Timer} label={p.schedule.duration}>
-                  {p.durationDays.replace("{count}", f.nf.format(project.plannedDurationDays))}
-                </Row>
-                {project.completedAt && (
-                  <Row icon={Clock} label={p.schedule.completedAt}>
-                    {f.dateTime(project.completedAt)}
-                  </Row>
-                )}
-              </dl>
             </Panel>
           </div>
         </div>
