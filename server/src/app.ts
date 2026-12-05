@@ -31,7 +31,7 @@ app.use(morgan("dev"))
 
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 500,
+    limit: Number(process.env.RATE_LIMIT_MAX ?? 500),
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: {
