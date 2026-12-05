@@ -2,13 +2,26 @@ import dotenv from 'dotenv'
 dotenv.config()
 import axios from "axios";
 
-export const sendBrevoMail = async (to: string, subject: string, html: string) => {
+export const sendBrevoMail = async (to: string, subject: string, html: string): Promise<void> => {
+  const brevoUrl = process.env.BREVO_DEV_URL ?? process.env.BREVO_API_URL;
+
+  if (!brevoUrl) {
+    return;
+  }
+
+  const senderEmail = process.env.SENDER_EMAIL;
+  const apiKey = process.env.BREVO_API_KEY;
+
+  if (!senderEmail) {
+    throw new Error("SENDER_EMAIL is not configured");
+  }
+
   try {
     await axios.post(
-      "https://api.brevo.com/v3/smtp/email",
+      brevoUrl,
       {
         sender: {
-          email: process.env.SENDER_EMAIL,
+          email: senderEmail,
           name: "ShohorOS",
         },
         to: [{ email: to }],
@@ -17,17 +30,22 @@ export const sendBrevoMail = async (to: string, subject: string, html: string) =
       },
       {
         headers: {
-          "api-key": process.env.BREVO_API_KEY,
+          "api-key": apiKey ?? "",
           "Content-Type": "application/json",
         },
         timeout: 15000,
       }
     );
-  } catch (error: any) {
-    console.error(
-      "Brevo Mail Error:",
-      error.response?.data || error.message
-    );
+  } catch (error: unknown) {
+    if (axios.isAxiosError(error)) {
+      console.error(
+        "Brevo Mail Error:",
+        error.response?.data ?? error.message
+      );
+    } else {
+      console.error("Brevo Mail Error:", error);
+    }
+
     throw error;
   }
 };
