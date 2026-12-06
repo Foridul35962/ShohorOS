@@ -1,0 +1,49 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fake-services
+  namespace: shohoros
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fake-services
+  template:
+    metadata:
+      labels:
+        app: fake-services
+    spec:
+      containers:
+        - name: fake-services
+          image: node:20-alpine
+          command: ["node", "/app/fake-services.mjs"]
+          ports:
+            - containerPort: 9911
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: fake-code
+              mountPath: /app
+      volumes:
+        - name: fake-code
+          configMap:
+            name: fake-services-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fake-services
+  namespace: shohoros
+spec:
+  selector:
+    app: fake-services
+  ports:
+    - port: 9911
+      targetPort: 9911
+  type: ClusterIP
