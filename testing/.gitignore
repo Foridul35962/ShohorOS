@@ -1,0 +1,7 @@
+.env.test
+reports/*
+!reports/.gitkeep
+!reports/samples
+config/seed-manifest.json
+config/test-users.json
+node_modules

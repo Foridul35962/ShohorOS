@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShohorOS K6 report - smoke</title>
+<style>
+:root{--bg:#fff;--fg:#1c2330;--mut:#667085;--line:#e4e7ec;--ok:#067647;--bad:#b42318;--bar:#4f7cff;--card:#f9fafb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1420;--fg:#e6e9f0;--mut:#98a2b3;--line:#263045;--ok:#47cd89;--bad:#f97066;--bar:#7a9cff;--card:#171d2b}}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto}h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 8px}
+.sub{color:var(--mut);margin-bottom:16px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.card b{display:block;font-size:20px}.card span{color:var(--mut);font-size:12px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+td.num{text-align:right;font-variant-numeric:tabular-nums}.bar{height:10px;background:var(--bar);border-radius:3px}
+.ok td:first-child{color:var(--ok);font-weight:600}.bad td:first-child{color:var(--bad);font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;border:1px solid currentColor;color:var(--ok)}
+.scroll{overflow-x:auto}
+</style></head><body><main>
+<h1>ShohorOS K6 report: smoke</h1>
+<div class="sub">2026-12-05T20:26:50.986Z &middot; duration 55.4s &middot; <span class="pill">thresholds ALL PASSED</span></div>
+<div class="cards">
+<div class="card"><b>11887</b><span>total requests</span></div>
+<div class="card"><b>214.59</b><span>requests / second</span></div>
+<div class="card"><b>15</b><span>max VUs</span></div>
+<div class="card"><b>100.00%</b><span>checks passed</span></div>
+<div class="card"><b>0</b><span>failed requests</span></div>
+<div class="card"><b>59.4ms</b><span>p95 latency</span></div></div>
+<h2>Requests</h2><table><tr><th>successful</th><td>11887</td></tr><tr><th>failed (unexpected status)</th><td>0</td></tr><tr><th>iterations</th><td>627</td></tr></table>
+<h2>Response time</h2><table><tr><th>avg</th><th>median</th><th>p90</th><th>p95</th><th>p99</th><th>max</th></tr><tr><td>17.1ms</td><td>2.3ms</td><td>13.2ms</td><td>59.4ms</td><td>401.0ms</td><td>735.0ms</td></tr></table>
+<h2>HTTP status distribution</h2><table><tr><th>2xx</th><td class="num">5601</td><td><div class="bar" style="width:91%"></div></td></tr><tr><th>3xx</th><td class="num">0</td><td><div class="bar" style="width:0%"></div></td></tr><tr><th>4xx</th><td class="num">6129</td><td><div class="bar" style="width:100%"></div></td></tr><tr><th>429 (rate limited, subset of 4xx)</th><td class="num">40</td><td><div class="bar" style="width:1%"></div></td></tr><tr><th>5xx</th><td class="num">87</td><td><div class="bar" style="width:1%"></div></td></tr><tr><th>network error</th><td class="num">0</td><td><div class="bar" style="width:0%"></div></td></tr></table>
+<h2>Business metrics</h2><table><tr><th>auth failure rate</th><td>0.00%</td></tr><tr><th>workflow failure rate</th><td>0.00%</td></tr><tr><th>authorization violations</th><td>0.00%</td></tr><tr><th>workflows completed</th><td>1</td></tr><tr><th>single-use pool exhausted (skipped steps)</th><td>22</td></tr></table>
+<h2>API group response times (ms)</h2><div class="scroll"><table><tr><th>group</th><th>avg</th><th>med</th><th>p90</th><th>p95</th><th>p99</th><th>max</th></tr><tr><th>admin</th><td class="num">7</td><td class="num">2</td><td class="num">13</td><td class="num">20</td><td class="num">89</td><td class="num">345</td></tr><tr><th>auth</th><td class="num">11</td><td class="num">2</td><td class="num">14</td><td class="num">68</td><td class="num">208</td><td class="num">331</td></tr><tr><th>contractor</th><td class="num">9</td><td class="num">3</td><td class="num">15</td><td class="num">35</td><td class="num">109</td><td class="num">289</td></tr><tr><th>dashboard</th><td class="num">4</td><td class="num">1</td><td class="num">6</td><td class="num">9</td><td class="num">66</td><td class="num">361</td></tr><tr><th>inspector</th><td class="num">4</td><td class="num">2</td><td class="num">7</td><td class="num">11</td><td class="num">49</td><td class="num">287</td></tr><tr><th>issues</th><td class="num">6</td><td class="num">3</td><td class="num">9</td><td class="num">14</td><td class="num">65</td><td class="num">210</td></tr><tr><th>moderator</th><td class="num">4</td><td class="num">2</td><td class="num">8</td><td class="num">11</td><td class="num">62</td><td class="num">105</td></tr><tr><th>notifications</th><td class="num">6</td><td class="num">3</td><td class="num">9</td><td class="num">14</td><td class="num">71</td><td class="num">272</td></tr><tr><th>officer</th><td class="num">8</td><td class="num">3</td><td class="num">15</td><td class="num">23</td><td class="num">83</td><td class="num">287</td></tr><tr><th>staff</th><td class="num">6</td><td class="num">2</td><td class="num">9</td><td class="num">16</td><td class="num">72</td><td class="num">192</td></tr><tr><th>upload</th><td class="num">5</td><td class="num">2</td><td class="num">7</td><td class="num">12</td><td class="num">53</td><td class="num">332</td></tr></table></div>
+<h2>Thresholds</h2><table><tr class="ok"><td>PASS</td><td>authz_violation_rate</td><td>rate==0</td></tr><tr class="ok"><td>PASS</td><td>checks</td><td>rate&gt;0.98</td></tr><tr class="ok"><td>PASS</td><td>http_req_duration</td><td>p(95)&lt;1000</td></tr><tr class="ok"><td>PASS</td><td>http_req_duration</td><td>p(99)&lt;2000</td></tr><tr class="ok"><td>PASS</td><td>http_req_failed</td><td>rate&lt;0.01</td></tr><tr class="ok"><td>PASS</td><td>api_duration_dashboard</td><td>p(95)&lt;2000</td></tr><tr class="ok"><td>PASS</td><td>workflow_failure_rate</td><td>rate&lt;0.05</td></tr><tr class="ok"><td>PASS</td><td>auth_failure_rate</td><td>rate&lt;0.01</td></tr><tr class="ok"><td>PASS</td><td>api_duration_auth</td><td>p(95)&lt;1500</td></tr></table>
+
+</main></body></html>

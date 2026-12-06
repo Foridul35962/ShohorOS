@@ -1,0 +1,194 @@
+{
+  "suite": "smoke",
+  "generatedAt": "2026-12-05T20:26:50.986Z",
+  "testDurationSeconds": 55.394003965,
+  "totals": {
+    "requests": 11887,
+    "successfulRequests": 11887,
+    "failedRequests": 0,
+    "requestsPerSecond": 214.5900124408889,
+    "iterations": 627,
+    "maxVUs": 15
+  },
+  "statusDistribution": {
+    "2xx": 5601,
+    "3xx": 0,
+    "4xx": 6129,
+    "429 (rate limited, subset of 4xx)": 40,
+    "5xx": 87,
+    "network error": 0
+  },
+  "dataTransfer": {
+    "receivedBytes": 104319520,
+    "sentBytes": 5098542
+  },
+  "responseTimeMs": {
+    "avg": 17.141556717422404,
+    "median": 2.252129,
+    "p90": 13.224532799999999,
+    "p95": 59.42344419999804,
+    "p99": 401.00735966,
+    "max": 734.969859,
+    "min": 0.197804
+  },
+  "iterationDurationMs": {
+    "avg": 693.1851669473688,
+    "p95": 1397.6119153999996,
+    "max": 8179.568596
+  },
+  "checks": {
+    "successRate": 1,
+    "passes": 25352,
+    "fails": 0
+  },
+  "business": {
+    "authFailureRate": 0,
+    "workflowFailureRate": 0,
+    "authzViolationRate": 0,
+    "workflowsCompleted": 1,
+    "authRateLimited": 0,
+    "poolExhaustedSkips": 22,
+    "staleSeedSkips": 0,
+    "knownIssueInvalidToken500": 87,
+    "knownIssueCrossDistrictOfficerRead": 39
+  },
+  "apiGroups": {
+    "officer": {
+      "avg": 8.077986832023582,
+      "med": 3.4062375,
+      "p90": 14.636481200000006,
+      "p95": 23.104008849999996,
+      "p99": 83.2932300000001,
+      "max": 287.29955
+    },
+    "moderator": {
+      "avg": 4.291071556634304,
+      "med": 1.7324945,
+      "p90": 8.15150810000001,
+      "p95": 11.486515499999989,
+      "p99": 61.85787836000001,
+      "max": 104.886498
+    },
+    "auth": {
+      "avg": 10.741393679432614,
+      "med": 1.650723,
+      "p90": 13.720753800000002,
+      "p95": 68.47236899999999,
+      "p99": 208.22144700000078,
+      "max": 331.473269
+    },
+    "admin": {
+      "avg": 6.794913458664181,
+      "med": 2.24244,
+      "p90": 12.858727,
+      "p95": 20.240037,
+      "p99": 89.3621379999998,
+      "max": 344.936874
+    },
+    "inspector": {
+      "avg": 4.162416968421053,
+      "med": 1.68263,
+      "p90": 6.5800721,
+      "p95": 10.522722999999997,
+      "p99": 48.803358759998886,
+      "max": 287.022605
+    },
+    "issues": {
+      "avg": 5.628360046218491,
+      "med": 3.170815,
+      "p90": 9.1257597,
+      "p95": 13.69811234999998,
+      "p99": 65.04174802000009,
+      "max": 210.090163
+    },
+    "upload": {
+      "avg": 4.590600308396948,
+      "med": 1.987183,
+      "p90": 7.434233400000001,
+      "p95": 12.217766,
+      "p99": 52.5209117400008,
+      "max": 331.923345
+    },
+    "staff": {
+      "avg": 5.633828945283017,
+      "med": 1.9127285,
+      "p90": 9.420497100000008,
+      "p95": 16.140809499999964,
+      "p99": 71.94089220000008,
+      "max": 192.484346
+    },
+    "notifications": {
+      "avg": 5.986643463414643,
+      "med": 2.582866,
+      "p90": 9.007007,
+      "p95": 13.644042,
+      "p99": 70.91392119999999,
+      "max": 272.351177
+    },
+    "dashboard": {
+      "avg": 3.9881189791348572,
+      "med": 1.032677,
+      "p90": 6.000139000000001,
+      "p95": 8.627633999999999,
+      "p99": 66.00167603999975,
+      "max": 361.079723
+    },
+    "contractor": {
+      "avg": 8.8361601876303,
+      "med": 2.908778,
+      "p90": 15.325023200000004,
+      "p95": 35.37253259999997,
+      "p99": 108.95278763999977,
+      "max": 288.657661
+    }
+  },
+  "failingChecks": [],
+  "thresholds": [
+      {
+        "metric": "authz_violation_rate",
+        "threshold": "rate==0",
+        "ok": true
+      },
+      {
+        "metric": "checks",
+        "threshold": "rate>0.98",
+        "ok": true
+      },
+      {
+        "metric": "http_req_duration",
+        "threshold": "p(95)<1000",
+        "ok": true
+      },
+      {
+        "metric": "http_req_duration",
+        "threshold": "p(99)<2000",
+        "ok": true
+      },
+      {
+        "metric": "http_req_failed",
+        "threshold": "rate<0.01",
+        "ok": true
+      },
+      {
+        "metric": "api_duration_dashboard",
+        "threshold": "p(95)<2000",
+        "ok": true
+      },
+      {
+        "metric": "workflow_failure_rate",
+        "threshold": "rate<0.05",
+        "ok": true
+      },
+      {
+        "metric": "auth_failure_rate",
+        "threshold": "rate<0.01",
+        "ok": true
+      },
+      {
+        "metric": "api_duration_auth",
+        "threshold": "p(95)<1500",
+        "ok": true
+      }
+    ],
+  "thresholdsPassed": true
+}
