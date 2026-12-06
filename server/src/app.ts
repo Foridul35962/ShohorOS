@@ -14,6 +14,7 @@ import staffRouter from "./routes/staff.route.js"
 import officerRouter from "./routes/officer.route.js"
 import inspectorRouter from "./routes/inspector.route.js"
 import dashboardRouter from "./routes/dashboard.route.js"
+import mongoose from "mongoose"
 
 const app = express()
 
@@ -55,6 +56,46 @@ app.use("/api/dashboard", dashboardRouter)
 
 app.get("/", (req, res) => {
     res.send("shohorOS server is running...")
+})
+
+app.get("/health", async (req, res) => {
+    const states: Record<number, string> = {
+        0: "disconnected",
+        1: "connected",
+        2: "connecting",
+        3: "disconnecting",
+    }
+
+    try {
+        const readyState = mongoose.connection.readyState
+
+        if (readyState !== 1 || !mongoose.connection.db) {
+            return res.status(503).json({
+                success: false,
+                status: "unhealthy",
+                db: states[readyState] ?? "unknown",
+                error: "Database is not connected",
+                timestamp: new Date().toISOString(),
+            })
+        }
+
+        await mongoose.connection.db.admin().ping()
+
+        return res.status(200).json({
+            success: true,
+            status: "healthy",
+            db: "connected",
+            timestamp: new Date().toISOString(),
+        })
+    } catch (error) {
+        return res.status(503).json({
+            success: false,
+            status: "unhealthy",
+            db: states[mongoose.connection.readyState] ?? "error",
+            error: error instanceof Error ? error.message : String(error),
+            timestamp: new Date().toISOString(),
+        })
+    }
 })
 
 app.use(errorHandler)
