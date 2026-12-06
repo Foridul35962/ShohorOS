@@ -1,0 +1,13 @@
+{
+  "name": "shohoros-testing",
+  "private": true,
+  "type": "module",
+  "description": "K6 load tests for the ShohorOS backend on localhost:5000. Unzip next to server/. Run k6 from the project root: k6 run testing/tests/load.js",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "seed": "node scripts/seed.mjs",
+    "cleanup": "node scripts/cleanup.mjs",
+    "mocks": "node mocks/fake-services.mjs"
+  }
+}
