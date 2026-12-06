@@ -120,7 +120,11 @@ export function ProjectMonitorView({ data }: { data: ProjectMonitorData }) {
                 {inspections.map((ins) => (
                   <li key={ins._id} className="rounded-2xl border border-(--line) p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <StatusBadge status={ins.result} label={a.status.inspection[ins.result]} />
+                      {ins.result ? (
+                        <StatusBadge status={ins.result} label={a.status.inspection[ins.result]} />
+                      ) : (
+                        <StatusBadge status="pending" label={a.common.unknown} />
+                      )}
                       <p className="text-sm text-(--muted)">{p.visitedOn.replace("{date}", date(ins.visitDate))}</p>
                     </div>
                     <p className="mt-3 text-xs text-(--muted)">
