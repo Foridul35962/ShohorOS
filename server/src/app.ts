@@ -15,6 +15,7 @@ import officerRouter from "./routes/officer.route.js"
 import inspectorRouter from "./routes/inspector.route.js"
 import dashboardRouter from "./routes/dashboard.route.js"
 import mongoose from "mongoose"
+import connectDB from "./config/db.js"
 
 const app = express()
 app.set("trust proxy", 1)
@@ -65,6 +66,12 @@ app.get("/health", async (req, res) => {
         1: "connected",
         2: "connecting",
         3: "disconnecting",
+    }
+    try {
+        connectDB().then(()=>console.log('connected normal db'))
+    } catch (error) {
+        res.status(500)
+        .json({error})
     }
 
     try {
