@@ -4,23 +4,33 @@ dotenv.config()
 
 const connectDB = async () => {
     try {
-        const mongoURL = process.env.MONGODB_URL
+        console.log("[DB] Starting MongoDB connection...")
+        console.log("[DB] MONGODB_URL exists:", Boolean(process.env.MONGODB_URL))
 
-        if (!mongoURL) {
-            throw new Error("MONGODB_URL is missing in production")
+        if (!process.env.MONGODB_URL) {
+            throw new Error("MONGODB_URL is missing")
         }
 
-        await mongoose.connect(mongoURL, {
+        await mongoose.connect(process.env.MONGODB_URL, {
             dbName: "shohoros",
             serverSelectionTimeoutMS: 10000,
         })
 
-        console.log("MongoDB connected successfully")
-        console.log("Database:", mongoose.connection.name)
-        console.log("Host:", mongoose.connection.host)
+        console.log("[DB] Connected successfully")
+        console.log("[DB] Database:", mongoose.connection.name)
+        console.log("[DB] Host:", mongoose.connection.host)
 
     } catch (error) {
-        console.error("MongoDB connection failed:", error)
+        if (error instanceof Error) {
+            console.error("[DB] Connection failed:", {
+                name: error.name,
+                message: error.message,
+                cause: error.cause,
+            })
+        } else {
+            console.error("[DB] Connection failed:", error)
+        }
+
         throw error
     }
 }
