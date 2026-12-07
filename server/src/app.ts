@@ -41,9 +41,9 @@ const limiter = rateLimit({
         success: false,
         message: "Too many requests. Please try again later.",
     },
-});
+})
 
-app.use(limiter);
+app.use(limiter)
 
 app.use("/api/auth", authRouter)
 app.use("/api/moderator", moderatorRouter)
@@ -67,26 +67,30 @@ app.get("/health", async (req, res) => {
         2: "connecting",
         3: "disconnecting",
     }
-    try {
-        connectDB().then(()=>console.log('connected normal db'))
-    } catch (error) {
-        res.status(500)
-        .json({error})
+
+    let dbErrorMessage: string | null = null
+
+    if (mongoose.connection.readyState !== 1) {
+        try {
+            await connectDB()
+        } catch (error) {
+            dbErrorMessage = error instanceof Error ? error.message : String(error)
+        }
+    }
+
+    const readyState = mongoose.connection.readyState
+
+    if (readyState !== 1 || !mongoose.connection.db) {
+        return res.status(503).json({
+            success: false,
+            status: "unhealthy",
+            db: states[readyState] ?? "unknown",
+            error: dbErrorMessage || "Database is not connected",
+            timestamp: new Date().toISOString(),
+        })
     }
 
     try {
-        const readyState = mongoose.connection.readyState
-
-        if (readyState !== 1 || !mongoose.connection.db) {
-            return res.status(503).json({
-                success: false,
-                status: "unhealthy",
-                db: states[readyState] ?? "unknown",
-                error: "Database is not connected",
-                timestamp: new Date().toISOString(),
-            })
-        }
-
         await mongoose.connection.db.admin().ping()
 
         return res.status(200).json({
@@ -99,7 +103,7 @@ app.get("/health", async (req, res) => {
         return res.status(503).json({
             success: false,
             status: "unhealthy",
-            db: states[mongoose.connection.readyState] ?? "error",
+            db: states[readyState] ?? "error",
             error: error instanceof Error ? error.message : String(error),
             timestamp: new Date().toISOString(),
         })
