@@ -16,6 +16,7 @@ import inspectorRouter from "./routes/inspector.route.js"
 import dashboardRouter from "./routes/dashboard.route.js"
 import mongoose from "mongoose"
 import connectDB from "./config/db.js"
+import { ensureDB } from "./middlewares/ensureDB.js"
 
 const app = express()
 app.set("trust proxy", 1)
@@ -44,17 +45,6 @@ const limiter = rateLimit({
 })
 
 app.use(limiter)
-
-app.use("/api/auth", authRouter)
-app.use("/api/moderator", moderatorRouter)
-app.use("/api/admin", adminRouter)
-app.use("/api/issue", issueRouter)
-app.use("/api/contractor", contractorRouter)
-app.use("/api/notification", notificationRouter)
-app.use("/api/staff", staffRouter)
-app.use("/api/officer", officerRouter)
-app.use("/api/inspector", inspectorRouter)
-app.use("/api/dashboard", dashboardRouter)
 
 app.get("/", (req, res) => {
     res.send("shohorOS server is running...")
@@ -109,6 +99,19 @@ app.get("/health", async (req, res) => {
         })
     }
 })
+
+app.use(ensureDB)
+
+app.use("/api/auth", authRouter)
+app.use("/api/moderator", moderatorRouter)
+app.use("/api/admin", adminRouter)
+app.use("/api/issue", issueRouter)
+app.use("/api/contractor", contractorRouter)
+app.use("/api/notification", notificationRouter)
+app.use("/api/staff", staffRouter)
+app.use("/api/officer", officerRouter)
+app.use("/api/inspector", inspectorRouter)
+app.use("/api/dashboard", dashboardRouter)
 
 app.use(errorHandler)
 
