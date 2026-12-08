@@ -19,7 +19,7 @@ export function Header() {
     const s = document.getElementById("top-sentinel"); if (s) io.observe(s);
     return () => io.disconnect();
   }, []);
-  const links = [["/#features", t.nav.features], ["/#how", t.nav.how], ["/#board", t.nav.board], ["/#who", t.nav.ecosystem], ["/#faq", t.nav.faq]];
+  const links = [["/#how", t.nav.how], ["/#board", t.nav.board], ["/#faq", t.nav.faq]];
   return (
     <>
       <span id="top-sentinel" className="absolute top-0 h-8 w-px" aria-hidden />
@@ -37,7 +37,8 @@ export function Header() {
             {links.map(([h, l]) => <Link key={h} href={h} className="transition hover:text-(--ink)">{l}</Link>)}
           </nav>
           <div className="flex items-center gap-2">
-            <div role="group" aria-label={t.nav.language} className="chip flex p-0.5 text-sm">
+            {/* Language switcher: desktop only */}
+            <div role="group" aria-label={t.nav.language} className="chip hidden p-0.5 text-sm lg:flex">
               {LOCALES.map((l) => (
                 <button key={l} onClick={() => setLocale(l)} aria-pressed={locale === l} lang={l}
                   className={`focus-ring rounded-full px-3 py-1 transition ${locale === l ? "bg-(--ink) text-(--bg)" : "text-(--muted) hover:text-(--ink)"}`}>
@@ -62,16 +63,68 @@ export function Header() {
           </div>
         </div>
         {open && (
-          <nav aria-label="Mobile" className="mx-auto flex max-w-7xl flex-col gap-1 px-5 pb-5 lg:hidden">
-            {links.map(([h, l]) => <Link key={h} href={h} onClick={() => setOpen(false)} className="rounded-xl px-3 py-3 text-(--muted) hover:bg-(--surface) hover:text-(--ink)">{l}</Link>)}
-            {
-              !user ? <>
-                <Link href="/login" className="rounded-xl px-3 py-3 text-(--muted) hover:bg-(--surface) hover:text-(--ink)">{t.nav.login}</Link>
-                <Link href="/registration" className="btn-primary mt-2 rounded-full px-4 py-3 text-center">{t.nav.register}</Link>
-              </> : <>
-                <Link href="/dashboard" onClick={() => setOpen(false)} className="btn-primary mt-2 rounded-full px-4 py-3 text-center">{t.sidebar.links.dashboard}</Link>
-              </>
-            }
+          <nav aria-label="Mobile" className="mx-auto max-w-7xl px-5 pb-5 lg:hidden">
+            <div className="rounded-2xl border border-(--line) bg-(--surface) p-2 shadow-lg">
+              <div className="flex flex-col">
+                {links.map(([h, l]) => (
+                  <Link
+                    key={h}
+                    href={h}
+                    onClick={() => setOpen(false)}
+                    className="rounded-xl px-4 py-3 text-base text-(--muted) transition hover:bg-(--bg) hover:text-(--ink)"
+                  >
+                    {l}
+                  </Link>
+                ))}
+              </div>
+
+              <div className="my-2 h-px bg-(--line)" />
+
+              {/* Language switcher */}
+              <div className="flex items-center justify-between gap-3 px-4 py-2">
+                <span className="text-sm text-(--muted)">{t.nav.language}</span>
+                <div role="group" aria-label={t.nav.language} className="chip flex p-0.5 text-sm">
+                  {LOCALES.map((l) => (
+                    <button key={l} onClick={() => setLocale(l)} aria-pressed={locale === l} lang={l}
+                      className={`focus-ring rounded-full px-3 py-1 transition ${locale === l ? "bg-(--ink) text-(--bg)" : "text-(--muted) hover:text-(--ink)"}`}>
+                      {LOCALE_LABELS[l]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="my-2 h-px bg-(--line)" />
+
+              {/* Auth actions */}
+              {!user ? (
+                <div className="grid grid-cols-2 gap-2 p-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setOpen(false)}
+                    className="focus-ring rounded-full border border-(--line) px-4 py-2.5 text-center text-sm text-(--ink) transition hover:bg-(--bg)"
+                  >
+                    {t.nav.login}
+                  </Link>
+                  <Link
+                    href="/registration"
+                    onClick={() => setOpen(false)}
+                    className="btn-primary focus-ring rounded-full px-4 py-2.5 text-center text-sm"
+                  >
+                    {t.nav.register}
+                  </Link>
+                </div>
+              ) : (
+                <div className="p-2">
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setOpen(false)}
+                    className="btn-primary focus-ring block rounded-full px-4 py-2.5 text-center text-sm"
+                  >
+                    {t.sidebar.links.dashboard}
+                  </Link>
+                </div>
+              )}
+            </div>
           </nav>
         )}
       </header>
